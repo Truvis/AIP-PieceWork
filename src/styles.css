@@ -1,0 +1,336 @@
+/* styles.css — every style in the game. build.mjs copies it into index.html and replaces the font
+   placeholder inside each url() of the @font-face rules below with an embedded font from fonts/
+   (SIL Open Font License 1.1).
+   The table canvas fills the window; the controls float above it in #chrome. All colours come from
+   the tokens in :root, which the dark theme redefines. */
+/* Layout: the table is the whole screen; chrome is a few small tools resting on its edge. */
+/* Embedded fonts: Young Serif for headings, Atkinson Hyperlegible Next for text, Atkinson Hyperlegible Mono for numbers. */
+@font-face { font-family: 'Young Serif'; src: url(__FONT_DISPLAY__) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(__FONT_BODY__) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(__FONT_BODY_BOLD__) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible Mono'; src: url(__FONT_MONO__) format('woff2'); font-weight: 500; font-display: swap; }
+
+/* Colour and type tokens for the light theme; every colour in the interface comes from these. */
+:root {
+  --paper: #edf0ec;      /* chipboard, light */
+  --card: #fafbf8;
+  --ink: #1b2220;
+  --ink-2: #53605a;
+  --line: #cbd3cd;
+  --mark: #e9a100;       /* marigold: selection, hints, focus */
+  --mark-ink: #7f5300;
+  --danger: #b3261e;
+  --glass: rgba(250, 251, 248, 0.86);
+  --shadow: 0 1px 2px rgba(20, 30, 25, 0.12), 0 6px 22px rgba(20, 30, 25, 0.14);
+  --display: 'Young Serif', Georgia, 'Times New Roman', serif;
+  --body: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --r: 12px;
+  color-scheme: light;
+}
+/* Dark theme from the system setting, unless the player chose Light in Settings (data-theme on <html>). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #15191b; --card: #1d2327; --ink: #e5ebe8; --ink-2: #a3afa9; --line: #323c40;
+    --mark: #f2b53a; --mark-ink: #f2b53a; --danger: #ff8a80; --glass: rgba(29, 35, 39, 0.86);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 26px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+/* Dark theme chosen in Settings. */
+:root[data-theme="dark"] {
+  --paper: #15191b; --card: #1d2327; --ink: #e5ebe8; --ink-2: #a3afa9; --line: #323c40;
+  --mark: #f2b53a; --mark-ink: #f2b53a; --danger: #ff8a80; --glass: rgba(29, 35, 39, 0.86);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 26px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* Page basics: the page never scrolls (the table pans instead) and [hidden] always wins. */
+html, body { height: 100%; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; overflow: hidden; overscroll-behavior: none; }
+#app { position: fixed; inset: 0; overflow: hidden; }
+/* The table canvas fills the window. touch-action: none gives every touch to the game (06-input.js);
+   the cursor classes are set by setCursor(). */
+#table { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; background: #2a5247; }
+#table.grab { cursor: grab; }
+#table.grabbing { cursor: grabbing; }
+#table.pan { cursor: move; }
+/* Form controls use the page font; a clear focus ring for keyboard users; .mono for numbers; .vh hides
+   text visually but keeps it for screen readers. */
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2.5px solid var(--mark); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* chrome layer: lets pointer events fall through to the table */
+#chrome { position: absolute; inset: 0; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#chrome > * { pointer-events: auto; }
+/* Frosted floating panels (the top-left panel, the dock, the turn pad). */
+.float { background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); box-shadow: var(--shadow); border-radius: var(--r); }
+/* Icon buttons; .pip is the badge showing the current hint step. */
+.ib { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; background: transparent; border-radius: 10px; color: var(--ink); position: relative; }
+.ib svg { width: 21px; height: 21px; }
+.ib:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ib[aria-pressed="true"] { background: color-mix(in srgb, var(--mark) 26%, transparent); color: var(--ink); }
+.ib:disabled { opacity: 0.38; cursor: default; }
+.ib .pip { position: absolute; right: 5px; top: 5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--mark); color: #1b1300; font: 700 10px/15px var(--mono); }
+
+/* Top-left panel: puzzle name, progress, timer and music button. */
+#hud { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px)); display: flex; align-items: center; gap: 2px; padding: 3px 12px 3px 3px; max-width: calc(100% - 20px); }
+.hud-title { display: flex; flex-direction: column; min-width: 0; padding: 0 6px 0 4px; line-height: 1.15; }
+#hudName { font-family: var(--display); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38vw; }
+#hudStats { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+#hudTimer { font-size: 13px; color: var(--ink-2); padding-left: 8px; border-left: 1px solid var(--line); margin-left: 4px; }
+#hudTimer[hidden] { display: none; }
+/* Thin progress bars (top-left panel, busy card, saved puzzles). */
+.prog { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); margin-top: 3px; overflow: hidden; }
+.prog > i { display: block; height: 100%; width: 0; background: var(--mark); transition: width 0.4s ease; }
+
+/* Bottom toolbar; scrolls sideways when the screen is too narrow. */
+#dock { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 1px; padding: 4px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; }
+#dock::-webkit-scrollbar { display: none; }
+#dock .sep { width: 1px; align-self: stretch; margin: 6px 3px; background: var(--line); flex: none; }
+#dock .ib { flex: none; }
+/* Turn buttons on touch screens (bottom right). */
+#rotPad { position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 6px; padding: 5px; }
+#rotPad .ib { width: 52px; height: 52px; }
+#rotPad .ib svg { width: 26px; height: 26px; }
+/* Zen mode (Z) hides the controls; this button brings them back. */
+#zenOut { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); opacity: 0.55; }
+#zenOut:hover, #zenOut:focus-visible { opacity: 1; }
+body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop { display: none; }
+
+/* Popover menus: main menu, sort, finish and music. */
+.pop { position: fixed; z-index: 20; min-width: 230px; max-width: min(340px, calc(100vw - 24px)); padding: 6px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.pop h4 { margin: 6px 10px 4px; font: 700 11px/1.2 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.pop button.mi { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: transparent; border-radius: 8px; text-align: left; }
+.pop button.mi:hover, .pop button.mi:focus-visible { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.pop button.mi svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
+.pop button.mi .k { margin-left: auto; font: 500 11px var(--mono); color: var(--ink-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.pop button.mi small { display: block; color: var(--ink-2); font-size: 12px; }
+.pop hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
+/* Music menu: group headings, the checked style, the little animated equaliser and the volume row. */
+#musicPop { max-height: calc(100dvh - 90px); overflow-y: auto; }
+#musicPop .mgroup { padding: 10px 12px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.pop button.mi[role="menuitemradio"] .ck { width: 18px; height: 18px; flex: none; color: var(--ink); }
+.pop button.mi[role="menuitemradio"][aria-checked="false"] .ck { visibility: hidden; }
+.pop button.mi[role="menuitemradio"][aria-checked="true"] > span:not(.ck) { font-weight: 700; }
+.pop button.mi[role="menuitemradio"][aria-checked="true"] small { font-weight: 400; }
+.pop button.mi .eq { margin-left: auto; display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+.pop button.mi .eq i { width: 3px; background: var(--mark); border-radius: 1px; animation: eq 900ms ease-in-out infinite alternate; }
+.pop button.mi .eq i:nth-child(2) { animation-delay: -300ms; } .pop button.mi .eq i:nth-child(3) { animation-delay: -600ms; }
+@keyframes eq { from { height: 3px; } to { height: 12px; } }
+.mvol { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 13px; color: var(--ink-2); }
+.mvol input { flex: 1; min-width: 0; }
+.mvol output { min-width: 4ch; text-align: right; font-size: 12px; }
+.pop-note { margin: 2px 10px 6px; font-size: 12px; color: var(--ink-2); }
+/* The music button sits inside the top-left panel. */
+#hud #musicBtn { margin: 0 -9px 0 4px; width: 36px; height: 36px; }
+#hud #musicBtn svg { width: 19px; height: 19px; }
+
+/* Box-top panel: the whole picture in a small window that can be moved and resized. */
+#boxtop { position: absolute; left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: 260px; padding: 0; overflow: hidden; display: flex; flex-direction: column; min-width: 140px; max-width: calc(100vw - 24px); }
+#boxtop header { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; cursor: move; touch-action: none; user-select: none; font: 700 11px/1 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+#boxtop header span { flex: 1; }
+#boxtop header .ib { width: 30px; height: 30px; }
+#boxtop header .ib svg { width: 16px; height: 16px; }
+#boxtop canvas { display: block; width: 100%; height: auto; }
+#boxtop .grip { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--ink) 35%, transparent) 50%, transparent 62%, color-mix(in srgb, var(--ink) 35%, transparent) 62%, transparent 74%); }
+
+/* Toast messages, top centre. */
+#toasts { position: absolute; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: min(460px, calc(100% - 32px)); }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 14px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); font-size: 14px; animation: toastIn 0.18s ease-out; }
+.toast button { border: 0; background: color-mix(in srgb, var(--mark) 28%, transparent); padding: 5px 10px; border-radius: 7px; font-weight: 700; white-space: nowrap; }
+@keyframes toastIn { from { transform: translateY(-6px); opacity: 0; } }
+
+/* Finish card, then the shared button styles (.btn). */
+#done { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: min(330px, calc(100% - 28px)); padding: 16px 16px 14px; }
+#done h3 { margin: 0 0 2px; font: 400 26px/1.1 var(--display); text-wrap: balance; }
+#done p { margin: 0 0 10px; color: var(--ink-2); font-size: 14px; }
+#done dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0 0 14px; font-size: 14px; }
+#done dt { color: var(--ink-2); }
+#done dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 8px 14px; border-radius: 9px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover { border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); }
+.btn svg { width: 17px; height: 17px; }
+.btn.primary { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.btn.primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--mark)); }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Full-screen progress card shown while a puzzle is being cut. */
+#busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--paper) 40%, transparent); z-index: 40; }
+#busy .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 20px 22px; width: min(340px, calc(100% - 32px)); }
+#busy b { display: block; font: 400 20px/1.2 var(--display); margin-bottom: 10px; }
+#busy .prog { height: 5px; }
+#busy small { display: block; margin-top: 8px; color: var(--ink-2); }
+
+/* dialogs */
+/* Native <dialog> elements styled as sheets: .sheet is the large New puzzle dialog, .narrow the others. */
+dialog { border: 0; padding: 0; background: transparent; color: var(--ink); max-width: none; max-height: none; }
+dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
+.sheet { width: min(1120px, calc(100vw - 32px)); height: min(780px, calc(100dvh - 32px)); }
+.sheet.narrow { width: min(640px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
+.sheet-in { height: 100%; max-height: inherit; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+.sheet-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px 22px; border-bottom: 1px solid var(--line); }
+.sheet-head h2 { margin: 0; font: 400 24px/1.1 var(--display); flex: 1; text-wrap: balance; }
+.sheet-body { overflow: auto; padding: 8px 22px 22px; flex: 1; min-height: 0; }
+.sheet-foot { display: flex; align-items: center; gap: 10px; padding: 12px 16px 12px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.sheet-foot .grow { flex: 1; min-width: 0; }
+
+/* New puzzle dialog: the gallery column on the left, the options on the right. */
+.new-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); }
+.new-src { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+.new-src .tabs { padding: 12px 16px 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Segmented buttons and chips, used across the dialogs. */
+.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; font-size: 14px; color: var(--ink-2); }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: transparent; padding: 4px 10px; border-radius: 999px; font-size: 13px; color: var(--ink-2); }
+.chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); font-weight: 700; }
+/* Gallery tools: search box, Surprise me, level filter, and the family chips (one scrolling line,
+   faded at both ends). */
+.gal-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 16px 10px; }
+.search { flex: 1 1 170px; min-width: 0; display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; background: var(--card); color: var(--ink-2); }
+.search svg { width: 16px; height: 16px; flex: none; display: block; }
+.search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; padding: 7px 0; outline: none; }
+.search:focus-within { border-color: var(--ink); }
+.seg.sm button { padding: 5px 9px; font-size: 13px; }
+.btn.sm { padding: 6px 10px; font-size: 13px; gap: 6px; }
+.btn.sm svg { width: 15px; height: 15px; }
+.fams { padding: 0 16px 8px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent); }
+.fams .chip { flex: none; white-space: nowrap; }
+/* Gallery count line, empty state, and the note shown when the picture files cannot be reached. */
+.gal-count { padding: 0 16px 6px; font-size: 12px; color: var(--ink-2); min-height: 18px; }
+.gal-empty { padding: 28px 16px; text-align: center; color: var(--ink-2); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gal-empty[hidden] { display: none; }
+.gal-note { margin: 0 16px 8px; padding: 8px 10px; border-radius: 8px; font-size: 13px; line-height: 1.4; color: var(--ink); background: color-mix(in srgb, var(--danger) 12%, transparent); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gal-note[hidden] { display: none; }
+/* A picture thumbnail is one tile of a sprite sheet shown as a background image (02f-photolib.js);
+   stripes mark a thumbnail that could not be loaded. */
+.ph { width: 100%; height: 100%; display: block; background-repeat: no-repeat; }
+.lid.noimg { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 6%, transparent) 0 8px, color-mix(in srgb, var(--ink) 11%, transparent) 8px 16px); }
+/* The picture credit under the preview. */
+.note.credit { font-size: 12px; margin-top: -6px; }
+.note.credit[hidden] { display: none; }
+/* Surprise me flashes the box it chose. */
+.box.flash .lid { animation: boxflash 900ms ease-out; }
+@keyframes boxflash { 0% { transform: scale(1.05); box-shadow: 0 0 0 6px var(--mark); } 100% { transform: none; box-shadow: 0 0 0 3px var(--mark); } }
+/* Gallery grid and its boxes: 3:2 thumbnail, level badge, name and family. */
+.gallery { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; align-content: start; }
+.box { border: 0; padding: 0; background: transparent; text-align: left; display: flex; flex-direction: column; gap: 6px; border-radius: 10px; }
+.box .lid { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 2; background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); max-width: 100%; }
+.box canvas { width: 100%; height: 100%; display: block; }
+.box .lvl { position: absolute; left: 6px; top: 6px; font: 700 10px/1 var(--body); letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 6px; border-radius: 5px; background: rgba(250, 248, 240, 0.92); color: #2a2a26; }
+.box b { font: 400 14px/1.2 var(--display); }
+.box small { color: var(--ink-2); font-size: 12px; margin-top: -4px; }
+.box[aria-pressed="true"] .lid { box-shadow: 0 0 0 3px var(--mark); }
+/* Your picture tab: the drop zone. */
+.drop { margin: 6px 16px 16px; flex: 1; min-height: 220px; border: 2px dashed var(--line); border-radius: 14px; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--ink-2); }
+.drop.over { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 10%, transparent); }
+.drop b { display: block; font: 400 20px/1.2 var(--display); color: var(--ink); margin-bottom: 6px; }
+.drop img { display: block; max-width: 100%; max-height: 260px; margin: 0 auto 14px; border-radius: 8px; box-shadow: var(--shadow); }
+.drop .btn { margin-top: 12px; }
+/* Options column: preview, piece count, cut styles, sliders and toggles. */
+.new-opts { display: flex; flex-direction: column; min-height: 0; }
+.new-opts .scroll { overflow: auto; padding: 14px 18px 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+.new-opts .scroll > * { flex-shrink: 0; }
+.pv { position: relative; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); touch-action: none; }
+.pv canvas { display: block; width: 100%; height: auto; max-height: 300px; object-fit: contain; }
+.pv .reroll { position: absolute; right: 6px; top: 6px; background: var(--glass); }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.lab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font: 700 11px/1.2 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.big { font: 400 30px/1 var(--display); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.note { margin: 0; font-size: 13px; color: var(--ink-2); }
+.note.warn { color: var(--danger); }
+input[type="range"] { width: 100%; accent-color: var(--mark); }
+.cuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cut { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 8px 6px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.cut canvas { width: 46px; height: 46px; }
+.cut[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+/* Collapsible fine print (picture credits in Help). */
+details.fine summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
+details.fine[open] summary { margin-bottom: 8px; }
+.credits { margin: 0 0 8px; padding-left: 18px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.credits li { margin: 2px 0; }
+/* Checkbox rows (Frame on the table). */
+.tog { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+.tog input { width: 18px; height: 18px; accent-color: var(--mark); flex: none; }
+
+/* Saved puzzles list. */
+.sess { display: grid; gap: 10px; }
+.sess-item { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; align-items: center; }
+.sess-item.current { border-color: var(--mark); }
+.sess-item .th { width: 112px; aspect-ratio: 3 / 2; border-radius: 7px; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); max-width: 100%; }
+.sess-item .th img, .sess-item .th canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sess-item h3 { margin: 0; font: 400 17px/1.2 var(--display); overflow-wrap: anywhere; }
+.sess-item .meta { font-size: 13px; color: var(--ink-2); }
+.sess-item .prog { height: 4px; margin: 6px 0 8px; max-width: 260px; }
+.sess-item .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sess-item .acts .btn { padding: 5px 10px; font-size: 13px; }
+.sess-item input.rename { font: 400 17px/1.2 var(--display); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; width: 100%; background: var(--card); }
+.empty { padding: 30px 10px; text-align: center; color: var(--ink-2); }
+/* The 'where progress is saved' line; its dot turns green when account sync is on. */
+.store-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.store-line i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); flex: none; }
+.store-line i.on { background: #2f9e6b; }
+
+/* Settings dialog: rows, switches, mat swatches and key caps. */
+.set h3 { margin: 18px 0 6px; font: 400 19px/1.2 var(--display); }
+.set .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.set .it.stack { grid-template-columns: minmax(0, 1fr); }
+.set .it label, .set .it .t { font-size: 14px; }
+.set .it .n { grid-column: 1 / -1; font-size: 12px; color: var(--ink-2); margin-top: -2px; }
+.switch { appearance: none; width: 40px; height: 24px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 22%, transparent); position: relative; cursor: pointer; flex: none; transition: background 0.15s; margin: 0; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
+.switch:checked { background: var(--mark); }
+.switch:checked::after { transform: translateX(16px); }
+.mats { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mat { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); padding: 0; }
+.mat[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--mark); }
+.mats input[type="color"] { width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 50%; padding: 0; background: none; cursor: pointer; }
+.keycap { font: 500 13px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 3px 8px; background: var(--card); min-width: 34px; }
+.keycap.listen { border-color: var(--mark); color: var(--mark-ink); }
+/* Help dialog and its keyboard table. */
+.help h3 { margin: 18px 0 6px; font: 400 19px/1.2 var(--display); }
+.help p, .help li { font-size: 14px; max-width: 66ch; }
+.help ul { padding-left: 18px; margin: 4px 0; }
+.kbd-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kbd-table td { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); vertical-align: top; }
+.kbd-table td:first-child { width: 42%; padding-right: 12px; }
+kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--card); white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+
+/* Narrow screens: the New puzzle dialog stacks its two columns and dialogs fill the screen. */
+@media (max-width: 860px) {
+  .new-body { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+  .new-src { border-right: 0; border-bottom: 1px solid var(--line); min-height: auto; }
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); max-height: 46vh; }
+  .new-opts .scroll { overflow: visible; flex: none; }
+  .sheet { width: 100vw; height: 100dvh; }
+  .sheet .sheet-in { border-radius: 0; border: 0; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  dialog.sheet { margin: 0; }
+}
+/* Phones: smaller controls and no full-screen button. */
+@media (max-width: 520px) {
+  #hudName { max-width: 42vw; }
+  #tFull { display: none; }
+  #dock .ib { width: 37px; height: 40px; }
+  #dock .sep { margin: 6px 1px; }
+  .sess-item { grid-template-columns: 78px minmax(0, 1fr); }
+  .sess-item .th { width: 78px; }
+  .cuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #boxtop { width: 180px; }
+}
+/* Reduced motion: no interface animations (the table's own animations follow the Reduce motion setting). */
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+  .box.flash .lid { animation: none; }
+  .pop button.mi .eq i { animation: none; height: 8px; }
+  .prog > i { transition: none; }
+}

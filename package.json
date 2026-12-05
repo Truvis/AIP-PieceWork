@@ -1,0 +1,26 @@
+{
+  "//": [
+    "JSON has no comment syntax; npm ignores keys it does not know, so notes live in this '//' key.",
+    "The game itself needs nothing from npm: index.html is plain HTML, and build.mjs uses only Node built-ins.",
+    "Playwright is only for the automated browser tests in test/.",
+    "Setup for the tests:  npm install   then   npx playwright install chromium",
+    "npm run build  rebuilds index.html from src/ (run it after every source change)",
+    "npm run serve  serves the site at http://127.0.0.1:8765/ for local play",
+    "npm test       builds, starts the server and runs every suite (see test/run-all.mjs)"
+  ],
+  "name": "piecework-jigsaw",
+  "version": "1.0.0",
+  "description": "Jigsaw puzzles in one HTML file: 282 openly licensed photographs and public-domain paintings, 44 illustrations or your own pictures.",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node test/serve.mjs",
+    "test": "node test/run-all.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}

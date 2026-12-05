@@ -1,0 +1,255 @@
+<!-- markup.html — the static page body. build.mjs places it before the one module script in index.html.
+     Dialogs and menus start hidden; the scripts fill in lists, galleries and settings at run time.
+     Icons: an element with data-icon="name" gets that SVG icon from 08-ui.js. -->
+<div id="app">
+  <!-- The table: one canvas that draws every piece (05-render.js) and takes every pointer (06-input.js). -->
+  <canvas id="table" aria-label="Puzzle table. Drag pieces to move them."></canvas>
+  <!-- Controls floating over the table. #chrome passes pointer events through except on its children. -->
+  <div id="chrome">
+    <!-- Top-left panel: menu button, puzzle name, progress, timer and music button. -->
+    <header id="hud" class="float">
+      <button id="menuBtn" class="ib" data-icon="menu" aria-label="Menu" aria-haspopup="menu" title="Menu"></button>
+      <div class="hud-title">
+        <span id="hudName">Piecework</span>
+        <span id="hudStats" class="mono">—</span>
+        <div class="prog" aria-hidden="true"><i id="hudBar"></i></div>
+      </div>
+      <span id="hudTimer" class="mono" title="Time on this puzzle">0:00</span>
+      <button id="musicBtn" class="ib" data-icon="music" aria-label="Background music (M)" title="Music · M" aria-haspopup="menu" aria-pressed="false"></button>
+    </header>
+
+    <!-- Bottom toolbar: hint, box-top picture, picture in the frame, border only, sort, finish, undo, fit,
+         hide controls, full screen. -->
+    <nav id="dock" class="float" aria-label="Puzzle tools">
+      <button class="ib" id="tHint" data-icon="hint" aria-label="Hint (H)" title="Hint · H"></button>
+      <button class="ib" id="tBox" data-icon="picture" aria-label="Box-top picture (P)" title="Box-top picture · P" aria-pressed="false"></button>
+      <button class="ib" id="tGhost" data-icon="ghost" aria-label="Picture in the frame (G)" title="Picture in the frame · G" aria-pressed="false"></button>
+      <button class="ib" id="tEdges" data-icon="edges" aria-label="Border pieces only (B)" title="Border pieces only · B" aria-pressed="false"></button>
+      <button class="ib" id="tSort" data-icon="sort" aria-label="Sort and spread pieces (T)" title="Sort and spread · T" aria-haspopup="menu"></button>
+      <button class="ib" id="tFinish" data-icon="finish" aria-label="Finish for me" title="Finish for me" aria-haspopup="menu"></button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="ib" id="tUndo" data-icon="undo" aria-label="Undo move (Ctrl+Z)" title="Undo move · Ctrl+Z"></button>
+      <button class="ib" id="tFit" data-icon="fit" aria-label="Fit everything in view (F)" title="Fit everything · F"></button>
+      <button class="ib" id="tZen" data-icon="zen" aria-label="Hide controls (Z)" title="Hide controls · Z"></button>
+      <button class="ib" id="tFull" data-icon="full" aria-label="Full screen" title="Full screen"></button>
+    </nav>
+
+    <!-- Turn buttons for touch screens. -->
+    <div id="rotPad" class="float" hidden>
+      <button class="ib" id="rCCW" data-icon="ccw" aria-label="Turn left" title="Turn left"></button>
+      <button class="ib" id="rCW" data-icon="cw" aria-label="Turn right" title="Turn right"></button>
+    </div>
+    <!-- Shown in zen mode (Z) to bring the controls back. -->
+    <button id="zenOut" class="ib float" data-icon="eye" aria-label="Show controls (Z)" title="Show controls · Z" hidden></button>
+
+    <!-- Box-top panel: the whole picture in a small window that can be moved and resized. -->
+    <section id="boxtop" class="float" aria-label="Box-top picture" hidden>
+      <header id="boxHead"><span>Box top</span><button class="ib" id="boxClose" data-icon="close" aria-label="Close box-top picture"></button></header>
+      <canvas id="boxCanvas" width="10" height="10"></canvas>
+      <div class="grip" id="boxGrip" aria-hidden="true"></div>
+    </section>
+
+    <!-- Toast messages (filled by UI.toast). -->
+    <div id="toasts" role="status" aria-live="polite"></div>
+
+    <!-- Finish card, shown when the puzzle is solved. -->
+    <section id="done" class="float" aria-live="polite" hidden>
+      <h3 id="doneTitle">Finished</h3>
+      <p id="doneSub"></p>
+      <dl id="doneStats"></dl>
+      <div class="row">
+        <button class="btn primary" id="doneNew">New puzzle</button>
+        <button class="btn" id="doneAgain">Cut it again</button>
+        <button class="btn" id="doneHide">Admire</button>
+      </div>
+    </section>
+
+    <!-- Progress card shown while a puzzle is being cut. -->
+    <div id="busy" hidden>
+      <div class="card" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="busyCard">
+        <b id="busyTitle">Cutting pieces</b>
+        <div class="prog"><i id="busyBar"></i></div>
+        <small id="busyNote"></small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popover menus. Main menu: -->
+  <div id="menuPop" class="pop" role="menu" hidden>
+    <button class="mi" role="menuitem" data-act="new"><span data-icon="plus"></span>New puzzle<span class="k">N</span></button>
+    <button class="mi" role="menuitem" data-act="sessions"><span data-icon="stack"></span>Saved puzzles<span class="k">O</span></button>
+    <button class="mi" role="menuitem" data-act="restart"><span data-icon="restart"></span>Reshuffle this puzzle</button>
+    <button class="mi" role="menuitem" data-act="export"><span data-icon="download"></span>Export this puzzle</button>
+    <hr>
+    <button class="mi" role="menuitem" data-act="settings"><span data-icon="sliders"></span>Settings</button>
+    <button class="mi" role="menuitem" data-act="help"><span data-icon="help"></span>Controls &amp; shortcuts<span class="k">?</span></button>
+  </div>
+
+  <!-- Music menu (the style list is built by UI.initMusic): -->
+  <div id="musicPop" class="pop" role="menu" aria-label="Background music" hidden>
+    <h4>Background music</h4>
+    <div id="musicList"></div>
+    <button class="mi" role="menuitem" id="musicPick"><span data-icon="upload"></span><span>Choose a music file…<small id="musicOwnNote">MP3, M4A, OGG, WAV or FLAC. It stays on this device.</small></span></button>
+    <hr>
+    <label class="mvol"><span>Volume</span><input type="range" id="musicVol" min="0" max="1" step="0.05"><output id="musicVolOut" class="mono" for="musicVol"></output></label>
+    <p class="pop-note">Pauses while this tab is hidden. Press M to turn it on or off.</p>
+  </div>
+  <!-- Hidden file picker for your own music. -->
+  <input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac" class="vh" tabindex="-1">
+
+  <!-- Sort and spread menu: -->
+  <div id="sortPop" class="pop" role="menu" hidden>
+    <h4>Arrange loose pieces</h4>
+    <button class="mi" role="menuitem" data-sort="spread"><span data-icon="spread"></span><span>Spread out<small>No overlaps, around the frame</small></span><span class="k">T</span></button>
+    <button class="mi" role="menuitem" data-sort="edges"><span data-icon="edges"></span><span>Border pieces apart<small>Corners and edges in their own tray</small></span></button>
+    <button class="mi" role="menuitem" data-sort="color"><span data-icon="palette"></span><span>Sort by colour<small>Trays by main hue</small></span></button>
+    <button class="mi" role="menuitem" data-sort="shape"><span data-icon="piece"></span><span>Sort by shape<small>Trays by knobs and holes</small></span></button>
+    <hr>
+    <button class="mi" role="menuitem" data-sort="upright"><span data-icon="cw"></span><span>Turn all pieces upright<small>Counts as an assist</small></span></button>
+  </div>
+
+  <!-- Finish-for-me menu: -->
+  <div id="finishPop" class="pop" role="menu" hidden>
+    <h4>Finish for me</h4>
+    <button class="mi" role="menuitem" data-fin="1"><span data-icon="piece"></span>Place one piece</button>
+    <button class="mi" role="menuitem" data-fin="10"><span data-icon="finish"></span>Place ten pieces</button>
+    <button class="mi" role="menuitem" data-fin="border"><span data-icon="edges"></span>Finish the border</button>
+    <button class="mi" role="menuitem" data-fin="all"><span data-icon="check"></span>Solve the whole puzzle</button>
+  </div>
+
+  <!-- New puzzle dialog (08b-new.js). -->
+  <dialog id="dlgNew" class="sheet" aria-labelledby="newTitle">
+    <div class="sheet-in">
+      <div class="sheet-head"><h2 id="newTitle">New puzzle</h2><button class="ib" data-close data-icon="close" aria-label="Close"></button></div>
+      <div class="new-body">
+        <section class="new-src" aria-label="Picture">
+          <!-- Source tabs: Pictures, Illustrations, Your picture. -->
+          <div class="tabs">
+            <div class="seg" role="tablist">
+              <button type="button" role="tab" id="srcTabPhotos" aria-selected="true" aria-controls="srcSamples">Pictures</button>
+              <button type="button" role="tab" id="srcTabSamples" aria-selected="false" aria-controls="srcSamples">Illustrations</button>
+              <button type="button" role="tab" id="srcTabUpload" aria-selected="false" aria-controls="srcUpload">Your picture</button>
+            </div>
+          </div>
+          <!-- Gallery panel shared by the Pictures and Illustrations tabs. -->
+          <div id="srcSamples" role="tabpanel" aria-labelledby="srcTabPhotos" style="display:flex;flex-direction:column;min-height:0;flex:1">
+            <div class="gal-tools">
+              <label class="search"><span data-icon="search"></span><input id="galSearch" type="search" placeholder="Search pictures" aria-label="Search pictures" autocomplete="off" spellcheck="false"></label>
+              <button type="button" class="btn sm" id="surprise" title="Pick a random picture from the ones shown"><span data-icon="sparkle"></span>Surprise me</button>
+              <div class="seg sm" id="lvlSeg" role="group" aria-label="Difficulty"></div>
+            </div>
+            <div class="fams chips" id="famChips" role="group" aria-label="Picture families"></div>
+            <div class="gal-count" id="galCount" aria-live="polite"></div>
+            <p class="gal-note" id="galNote" hidden></p>
+            <div class="gallery" id="gallery"></div>
+            <div class="gal-empty" id="galEmpty" hidden><p>No pictures match.</p><button type="button" class="btn sm" id="galClear">Clear filters</button></div>
+          </div>
+          <!-- Your picture: drop zone and file picker. -->
+          <div id="srcUpload" role="tabpanel" aria-labelledby="srcTabUpload" hidden style="flex:1;display:flex;flex-direction:column;min-height:0">
+            <label class="drop" id="dropZone" for="fileIn">
+              <span>
+                <img id="dropImg" alt="" hidden>
+                <b id="dropTitle">Drop a picture here</b>
+                <span id="dropNote">or paste one, or choose a file. JPEG, PNG, WebP, GIF or AVIF. The picture stays in your browser.</span><br>
+                <span class="btn"><span data-icon="upload"></span>Choose a picture</span>
+              </span>
+              <input type="file" id="fileIn" accept="image/*" class="vh">
+            </label>
+          </div>
+        </section>
+        <!-- Options column. -->
+        <section class="new-opts" aria-label="Puzzle options">
+          <div class="scroll">
+            <!-- Preview of the picture (or crop) with the cut drawn on top. -->
+            <div class="pv" id="pvWrap">
+              <canvas id="pv" width="480" height="320" aria-label="Preview of the cut"></canvas>
+              <button type="button" class="ib reroll" id="reroll" data-icon="dice" aria-label="Recut with a new pattern" title="New cut pattern"></button>
+            </div>
+            <p class="note" id="pvNote"></p>
+            <p class="note credit" id="pvCredit" hidden></p>
+            <!-- Piece count: logarithmic slider plus presets. -->
+            <div class="field">
+              <div class="lab"><span>Pieces</span><output class="big" id="pcOut" for="pcRange">300</output></div>
+              <input type="range" id="pcRange" min="0" max="1000" step="1" aria-label="Number of pieces">
+              <div class="chips" id="pcChips"></div>
+              <p class="note" id="pcActual"></p>
+            </div>
+            <!-- Cut style, with knob size and irregularity under 'Fine-tune knobs'. -->
+            <div class="field">
+              <div class="lab"><span>Piece shape</span></div>
+              <div class="cuts" id="cutChips"></div>
+              <details class="fine">
+                <summary>Fine-tune knobs</summary>
+                <div class="field">
+                  <label class="note" for="tabRange">Knob size</label>
+                  <input type="range" id="tabRange" min="0.07" max="0.13" step="0.005">
+                  <label class="note" for="irrRange">Irregularity</label>
+                  <input type="range" id="irrRange" min="0" max="1" step="0.05">
+                </div>
+              </details>
+            </div>
+            <!-- Picture shape (aspect ratio). -->
+            <div class="field">
+              <div class="lab"><span>Picture shape</span></div>
+              <div class="chips" id="aspChips"></div>
+            </div>
+            <!-- Rotation: none, quarter turns or any angle. -->
+            <div class="field">
+              <div class="lab"><span>Rotation</span></div>
+              <div class="seg" id="rotSeg"></div>
+              <p class="note" id="rotNote"></p>
+            </div>
+            <div class="field">
+              <label class="tog"><input type="checkbox" id="optFrame" checked>Frame on the table to build inside</label>
+            </div>
+          </div>
+        </section>
+      </div>
+      <!-- Summary line and the Start button. -->
+      <div class="sheet-foot">
+        <p class="note grow" id="newSummary"></p>
+        <button type="button" class="btn primary" id="startBtn"><span data-icon="scissors"></span>Cut and scatter</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Saved puzzles dialog (rows built by UI.renderSessions). -->
+  <dialog id="dlgSessions" class="sheet narrow" aria-labelledby="sessTitle">
+    <div class="sheet-in">
+      <div class="sheet-head"><h2 id="sessTitle">Saved puzzles</h2><button class="ib" data-close data-icon="close" aria-label="Close"></button></div>
+      <div class="sheet-body"><div class="sess" id="sessList"></div></div>
+      <div class="sheet-foot">
+        <div class="grow store-line" id="storeLine"></div>
+        <label class="btn" for="importIn"><span data-icon="upload"></span>Import</label>
+        <input type="file" id="importIn" accept=".json,application/json" class="vh">
+        <button class="btn primary" id="sessNew"><span data-icon="plus"></span>New puzzle</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Settings dialog (rows built by UI.buildSettings from SETTINGS_SCHEMA). -->
+  <dialog id="dlgSettings" class="sheet narrow" aria-labelledby="setTitle">
+    <div class="sheet-in">
+      <div class="sheet-head"><h2 id="setTitle">Settings</h2><button class="ib" data-close data-icon="close" aria-label="Close"></button></div>
+      <div class="sheet-body set" id="setBody"></div>
+      <div class="sheet-foot"><p class="note grow">Changes apply right away and are kept in this browser.</p><button class="btn" id="setReset">Restore defaults</button></div>
+    </div>
+  </dialog>
+
+  <!-- Help dialog (text written by UI.openHelp from the current settings). -->
+  <dialog id="dlgHelp" class="sheet narrow" aria-labelledby="helpTitle">
+    <div class="sheet-in">
+      <div class="sheet-head"><h2 id="helpTitle">Controls &amp; shortcuts</h2><button class="ib" data-close data-icon="close" aria-label="Close"></button></div>
+      <div class="sheet-body help" id="helpBody"></div>
+    </div>
+  </dialog>
+
+  <!-- Yes/no confirmation dialog (UI.confirm). -->
+  <dialog id="dlgConfirm" class="sheet narrow" aria-labelledby="cfTitle">
+    <div class="sheet-in">
+      <div class="sheet-head"><h2 id="cfTitle">Are you sure?</h2></div>
+      <div class="sheet-body"><p id="cfText"></p></div>
+      <div class="sheet-foot"><span class="grow"></span><button class="btn" id="cfNo">Cancel</button><button class="btn primary" id="cfYes">Confirm</button></div>
+    </div>
+  </dialog>
+</div>
