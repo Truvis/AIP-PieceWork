@@ -6,18 +6,57 @@ picture of your own. There are six cut styles (classic, organic, wavy, square, h
 pieces that stay upright, turn in quarter turns or turn to any angle, hints, auto-finish, sorting into
 trays, saved puzzles, and 13 styles of background music synthesised in the browser.
 
+![A 150-piece puzzle of a resting tiger on the green table: the border and most of the picture are assembled, and the remaining loose pieces are scattered around it. The puzzle's name and progress (110 of 150, 73%) are at the top left and the toolbar is at the bottom.](docs/images/hero.jpg)
+
 There is no server-side code and no account. Everything the game needs (scripts, styles, fonts,
 illustrations, music) is inside `index.html`; the only files it ever requests are the photos in
 `photos/`, from the same place as the page. It never contacts another server (`test/offline.mjs`
 checks this). Saved puzzles and settings stay in your browser's own storage.
 
+## A look around
+
+### Pick a picture
+
+The **New puzzle** dialog (press <kbd>N</kbd>) has three sources: **Pictures** (282 photographs and
+paintings in 12 families, filterable by level and searchable), **Illustrations** (44 scenes and
+patterns the code paints itself, so they work with no `photos/` folder at all) and **Your picture**
+(any image from your device, with a crop box and aspect presets). Pick a piece count from 24 to 2,000
+and a cut style, then **Cut and scatter**.
+
+| Pictures | Illustrations |
+|---|---|
+| ![The New puzzle dialog on the Pictures tab: a searchable grid of photo thumbnails with difficulty badges, family filters, and on the right a preview of the tiger photo with the cut lines drawn over it, a piece-count slider set to 150 and the piece-shape choices.](docs/images/gallery.jpg) | ![The New puzzle dialog on the Illustrations tab: a grid of painted scenes such as Alpine Dawn, Mesa Country, Aurora Night, Tulip Rows, Lavender Rows and Sunflower Patch, with the selected illustration previewed on the right.](docs/images/illustrations.jpg) |
+
+### Six cut styles
+
+Classic, organic, wavy, square, hexagon and triangle, each available at any piece count. Every cut is
+seeded, so **Cut it again** gives a fresh puzzle from the same picture.
+
+![Six half-assembled puzzles in a three-by-two grid, one per cut style: Classic on Neuschwanstein Castle, Organic on The Ninth Wave, Wavy on the Koi Garden illustration, Square on Machu Picchu, Hexagon on Girl with a Pearl Earring, and Triangle on the Peacock Wheel illustration.](docs/images/cut-styles.jpg)
+
+### Help when you want it
+
+Each press of **Hint** goes one step further: circle a piece that fits, show where it goes, turn it,
+then move it into place. **Sort** lays the loose pieces into labelled trays by edge,
+colour or shape; **Finish** places the border, a number of pieces or everything. The finish card
+records how much help you had.
+
+| Sorted into colour trays | Finished |
+|---|---|
+| ![A peacock puzzle with its border assembled and the loose pieces sorted below it into labelled trays: Oranges, Yellows, Greens, Teals, Blues, Greys and Darks, each with a count.](docs/images/trays.jpg) | ![The completed Wanderer above the Sea of Fog painting with faint piece outlines, and a "Finished, with help" card showing time, moves, hints and pieces placed for you, with New puzzle, Cut it again and Admire buttons.](docs/images/finished.jpg) |
+
+### On a phone
+
+The same page adapts to touch screens: drag to move, tap or twist to turn, pinch to zoom.
+
+<img src="docs/images/mobile.jpg" width="300" alt="The game on a phone-sized screen: a portrait photo of a resting buck, three-quarters assembled, with loose pieces on either side, the title and progress at the top and the toolbar at the bottom.">
+
 ## Play it
 
-**On GitHub Pages.** Once the repository is on GitHub (next section), open the repository's
-**Settings → Pages**, set **Build and deployment → Source** to **Deploy from a branch**, choose the
-branch `main` and the folder `/ (root)`, and press **Save**. After a minute or two the game is live at
-`https://<your-user-name>.github.io/<repository-name>/`. On a free GitHub plan, Pages needs the
-repository to be public.
+**On GitHub Pages.** In this repository's **Settings → Pages**, set **Build and deployment → Source**
+to **Deploy from a branch**, choose the branch `main` and the folder `/ (root)`, and press **Save**.
+After a minute or two the game is live at `https://truvis.github.io/AIP-PieceWork/`. On a free GitHub
+plan, Pages needs the repository to be public.
 
 **On your own computer.** With Node.js 18 or newer, run `npm run serve` (or `node test/serve.mjs`) in
 this folder and open http://127.0.0.1:8765/. Any other static web server works too: serve the folder
@@ -29,33 +68,6 @@ folder beside it. Opened from disk they still load and play, but the browser wil
 read their pixels, so sorting pieces by colour does not work for them; serve the folder over http(s)
 (locally or on GitHub Pages) and everything works.
 
-## Put it on GitHub
-
-The repository has about 360 files and 170 MB; the largest file is under 3 MB, well inside GitHub's
-limits (25 MiB per file through the web page, 100 MiB through git).
-
-**With git (recommended).** Create an empty repository on github.com (no README, licence or
-.gitignore, so there is nothing to merge), then in this folder run:
-
-```
-git init
-git add .
-git commit -m "Piecework Jigsaw"
-git branch -M main
-git remote add origin https://github.com/<your-user-name>/<repository-name>.git
-git push -u origin main
-```
-
-These commands are the same in bash, zsh, fish and PowerShell. Pushing over https asks you to sign in
-to GitHub (Git Credential Manager, `gh auth login` or a personal access token; an account password is
-not accepted).
-
-**With the web page only.** In the new repository choose **Add file → Upload files** and drag files
-and folders onto the page. GitHub takes at most 100 files per upload and `photos/` alone holds 295, so
-upload in several rounds (for example: everything except `photos/`, then `photos/` in three parts).
-Hidden files such as `.nojekyll`, `.gitignore` and `.gitattributes` are easy to miss when dragging;
-make sure `.nojekyll` arrives.
-
 `.nojekyll` tells GitHub Pages to publish the files exactly as they are instead of running them
 through its Jekyll site generator, which is slower and not needed for a page that is already built.
 
@@ -63,7 +75,7 @@ through its Jekyll site generator, which is slower and not needed for a page tha
 
 The page is built from the sources in `src/` (see `src/README.md` for a map). After editing them, run
 
-```
+```bash
 node build.mjs
 ```
 
@@ -76,11 +88,25 @@ its row in the catalogue, its origin in `tools/photo-sources.json`, and then `py
 (gallery thumbnails, needs Pillow) and `python3 tools/credits.py` (CREDITS.md) bring everything up to
 date. `tools/README.md` lists the other helpers.
 
+The screenshots in this README come from `tools/readme-screens.mjs`. Every puzzle in it uses a fixed
+seed, so after a change to the look of the game you can refresh them all: start the local server
+(`npm run serve`) and, in another terminal, run
+
+```bash
+node tools/readme-screens.mjs
+```
+
 ## Test it
 
-```
+```bash
 npm install
+```
+
+```bash
 npx playwright install chromium
+```
+
+```bash
 npm test
 ```
 
@@ -99,18 +125,19 @@ also explains how to point the tests at your published site.
 | `fonts/` | the three embedded typefaces, each with its licence |
 | `build.mjs` | the build: one self-contained `index.html` |
 | `test/` | the automated tests and the local server |
-| `tools/` | sprite sheets, credits, picture sources, review and music tools |
+| `tools/` | sprite sheets, credits, picture sources, screenshots, review and music tools |
+| `docs/images/` | the screenshots in this README, written by `tools/readme-screens.mjs` |
 | `CREDITS.md`, `LICENSES/` | who made the pictures and fonts, under which licence; the licence texts |
 | `package.json` | npm scripts (`build`, `serve`, `test`); Playwright, for the tests only |
 
 ## Licences
 
-The pictures and fonts are third-party works under their own licences: CC0, public domain, LGPL-3.0
-or CC BY-SA 4.0 for the pictures, the SIL Open Font License for the fonts. **CREDITS.md** lists every
-one with its author, licence and original, and explains what each licence asks of you. Keep CREDITS.md,
-`LICENSES/` and the `OFL.txt` files with the pictures and fonts if you share them.
+The project's own code (everything in `src/`, `build.mjs`, `test/` and `tools/`) is released under
+the MIT License; see [`LICENSE`](LICENSE).
 
-No licence has been chosen yet for the project's own code (everything in `src/`, `build.mjs`, `test/`
-and `tools/`). Until one is added, default copyright applies: others may view and fork a public
-repository on GitHub, but may not reproduce, distribute or adapt the code. To choose one, use **Add
-file → Create new file**, type `LICENSE` as the name and pick from **Choose a license template**.
+The pictures and fonts are third-party works under their own licences: CC0, public domain, LGPL-3.0
+or CC BY-SA 4.0 for the pictures, the SIL Open Font License for the fonts. **[CREDITS.md](CREDITS.md)**
+lists every one with its author, licence and original, and explains what each licence asks of you.
+Keep CREDITS.md, `LICENSES/` and the `OFL.txt` files with the pictures and fonts if you share them.
+The MIT License does not apply to them. Every picture visible in the screenshots in `docs/images/` is
+CC0 or public domain (the rest of each screenshot is the game's own interface and illustrations).

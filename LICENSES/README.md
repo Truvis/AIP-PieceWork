@@ -11,8 +11,8 @@ picture is under which licence is listed in [CREDITS.md](../CREDITS.md).
 
 The font licences (SIL Open Font License 1.1) sit next to each font in `fonts/<family>/OFL.txt`.
 
-None of these licences covers the project's own code: no licence has been chosen for it yet (see
-the README).
+None of these licences covers the project's own code, which is under the MIT License in `LICENSE`
+at the root of the repository (see the README).
 
 The texts are copied unchanged from the SPDX License List data,
 https://github.com/spdx/license-list-data (commit cc4fe1ac462bd3ad3c81a07234baf7d9541ee871, files

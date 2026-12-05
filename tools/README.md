@@ -11,6 +11,7 @@ Helpers for maintaining the game. None of them is needed to play or to build it.
 | `contact-sheets.mjs` | Node, Playwright | draws every illustration on contact sheets for review by eye |
 | `contact-sheets-portrait.mjs` | Node, Playwright | the same at portrait and square shapes |
 | `screens.mjs` | Node, Playwright, local server | screenshots of the New puzzle dialog |
+| `readme-screens.mjs` | Node, Playwright, local server | the screenshots in the main README, written to `docs/images/` |
 | `music-render.mjs` | Node, Playwright, local server | renders every music style offline to WAV with loudness statistics |
 | `spectrograms.py` | Python 3, numpy, matplotlib | spectrogram pictures of those WAV files |
 
