@@ -1,0 +1,1 @@
+# Keeps the test/out/ folder in git. The tests write screenshots and logs here; .gitignore ignores them.

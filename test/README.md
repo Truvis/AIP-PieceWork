@@ -1,0 +1,40 @@
+# Tests
+
+Automated browser tests for the built page, using [Playwright](https://playwright.dev) with Chromium.
+
+```
+npm install                    # once: installs Playwright
+npx playwright install chromium  # once: downloads the browser it drives
+npm test                       # builds index.html, starts a local server, runs every suite
+node test/run-all.mjs photos e2e   # only some suites
+```
+
+Each suite is a standalone script that prints `PASS`/`FAIL` lines and exits with 1 if anything
+failed. `run-all.mjs` prints one line per suite and keeps each suite's full output in
+`test/out/<suite>.log`, next to the screenshots the suites take. To run one suite by hand, start the
+server first (`node test/serve.mjs`) and then, in another terminal, `node test/<suite>.mjs`.
+
+| Suite | What it checks |
+|---|---|
+| `geom.test.cjs` | cut geometry for every style, size and seed (no browser) |
+| `smoke.mjs` | the page loads with a puzzle and logs no errors |
+| `offline.mjs` | nothing is ever loaded from another server; `index.html` alone works offline |
+| `settings-migrate.mjs` | old saved settings are upgraded safely |
+| `gallery.mjs` | the Illustrations tab |
+| `photos.mjs` | the Pictures tab, crops, credits, sprite sheets, a copy without `photos/` |
+| `e2e.mjs` | a whole game with real mouse and keyboard input |
+| `free.mjs` | any-angle rotation and frameless puzzles |
+| `cloud.mjs` | saving through a host's storage API (as on claude.ai) |
+| `mobile.mjs` | phone layout and touch |
+| `music-live.mjs` | every music style is audible; volume, pause, your own file |
+| `matrix.mjs` | every setting and control, driven through the real interface |
+
+`hash-samples.mjs` is not part of the run: it fingerprints the illustrations before and after a
+change to the drawing code (see its header).
+
+Environment variables: `CHROME_PATH` uses another Chromium-based browser binary;
+`PIECEWORK_URL` tests a copy that is already online (for example your GitHub Pages site) instead of
+the local server. `serve.mjs` also honours `PORT` and `BASE_PATH` (for example
+`BASE_PATH=/piecework-jigsaw/` to imitate a GitHub Pages project site).
+
+`fixtures/upload.png` is the picture the upload tests use.

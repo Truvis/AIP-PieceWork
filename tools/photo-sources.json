@@ -1,0 +1,3232 @@
+{
+ "//": [
+  "Where every picture in photos/ came from. JSON has no comments, so notes live in this \"//\" key.",
+  "tools/credits.py reads this file together with the catalogue in src/js/02e-photos.js and writes CREDITS.md.",
+  "collections: each upstream repository, the commit the files were taken from, its licence and the evidence for it.",
+  "pictures: one entry per catalogue id. from = collection, path = file in that repository at that commit,",
+  "  blob = its git blob id (git hash-object), so the exact original can be checked or fetched again,",
+  "  original_size = its pixel size before it was scaled for photos/ (long side at most 2560 px, sRGB JPEG),",
+  "  licence = SPDX identifier or \"public-domain\", author/title/page/year/detail = what the source records.",
+  "processing: what was done to every original to make the file in photos/, and when (a picture may override it with its own \"processing\" text).",
+  "Adding a picture: add its entry here (same fields), then run python3 tools/credits.py."
+ ],
+ "processing": {
+  "date": "2026-11",
+  "steps": "converted to sRGB when the file had another colour profile, scaled down so the long side is at most 2560 pixels when it was larger, and saved as JPEG (quality 82 for photographs, 85 for paintings). Nothing was cropped."
+ },
+ "collections": {
+  "unsplash-cc0": {
+   "name": "Unsplash photos from 2014–16, via the cslr/cc0pictures archive",
+   "repo": "https://github.com/cslr/cc0pictures",
+   "licence": "CC0-1.0",
+   "evidence": [
+    "Unsplash published photos under CC0 1.0 until 8 June 2017; later uploads use the Unsplash License. Stated in the elementary OS wallpaper credits: https://raw.githubusercontent.com/elementary/wallpapers/deb-packaging/debian/copyright",
+    "Each picture taken from this archive has an Unsplash image id, photo-<milliseconds>-<hash>, that records when it was uploaded; tools/credits.py checks that every one is from before that date.",
+    "The archive README: \"cc0 picture archive for machine learning or any other use.\" The photographers are not recorded."
+   ],
+   "commit": "4105413c57ca5fe91978f87895bd1fb6fcb3d172"
+  },
+  "faunamap": {
+   "name": "FaunaMap OpenNature",
+   "repo": "https://github.com/FaunaMap/OpenNature",
+   "licence": "CC0-1.0",
+   "evidence": [
+    "LICENSE at the pinned commit is the CC0 1.0 Universal text; README: \"We believe that data about our natural world should be open to the general public (CC0).\"",
+    "README, Copyright: \"The images are submitted by FaunaMap users or obtained from public sources (for example the Flickr API with a Public Domain Mark and Public Domain Dedication (CC0) license filter). Changes on this repo are made automatically, so we cannot offer a full 100% guarantee that all images are in fact CC0.\"",
+    "No per-image author or source is recorded."
+   ],
+   "commit": "bcff96e9b3df4e8cff82a743d6dbc5f1f37bd6aa"
+  },
+  "budgie": {
+   "name": "Budgie Backgrounds",
+   "repo": "https://github.com/BuddiesOfBudgie/budgie-backgrounds",
+   "licence": "CC0-1.0",
+   "evidence": [
+    "README, License: \"Budgie Backgrounds is licensed under the CC0-1.0 license, which waives all copyright and dedicates its contents to the public domain. All images contained within this repository have been manually reviewed and confirmed to be compliant with this license.\" LICENSE is the CC0 1.0 Universal text."
+   ],
+   "commit": "1bae134be0740d15296ab53c49427bfefa856d46"
+  },
+  "kde": {
+   "name": "KDE Plasma wallpapers",
+   "repo": "https://github.com/KDE/plasma-workspace-wallpapers",
+   "licence": "per picture",
+   "evidence": [
+    "Each wallpaper's metadata.json names its author (KPlugin.Authors) and licence (KPlugin.License), recorded per picture below. The repository ships the LGPL-3.0 text as COPYING.LGPL3."
+   ],
+   "commit": "2fc5ee39361e55f0a0ebf5ac92a06f3fbf990b63"
+  },
+  "elementary": {
+   "name": "elementary OS wallpapers",
+   "repo": "https://github.com/elementary/wallpapers",
+   "licence": "CC0-1.0",
+   "evidence": [
+    "LICENSE.md refers to debian/copyright on the deb-packaging branch, which lists both pictures used here under \"Unsplash photos published before June 8, 2017 are CC0 (public domain)\": https://raw.githubusercontent.com/elementary/wallpapers/deb-packaging/debian/copyright (read 2026-12-05)."
+   ],
+   "commit": "ad7021aa284790f3c5c0f002ec5869713ca78c1a"
+  },
+  "popos": {
+   "name": "Pop!_OS wallpapers",
+   "repo": "https://github.com/pop-os/wallpapers",
+   "licence": "per picture",
+   "evidence": [
+    "README, section Unsplash: \"Unsplash photos are in the public domain.\" Every file used here is listed there with its Unsplash page."
+   ],
+   "commit": "20a9fdd1ed86aadfbbfcd55dc3d2d9eb8ae28e15"
+  },
+  "makccr": {
+   "name": "makccr/wallpapers (art folder)",
+   "repo": "https://github.com/makccr/wallpapers",
+   "licence": "public-domain",
+   "evidence": [
+    "The repository states no licence of its own; its readme says most wallpapers were found online.",
+    "The paintings are in the public domain because of their age: every painter died in 1930 or earlier.",
+    "Faithful photographic reproductions of two-dimensional public-domain art are generally not protected by a new copyright: Bridgeman Art Library v. Corel Corp., 36 F. Supp. 2d 191 (S.D.N.Y. 1999) in the US, and Article 14 of Directive (EU) 2019/790 in the EU."
+   ],
+   "commit": "3f10f990939bc51b174936e2e92a20fc247e5b25"
+  }
+ },
+ "pictures": {
+  "bear-and-cubs": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1452274381522-521513015433.jpg",
+   "blob": "6429d276d7535184a0d2e153d8c2dc23153cbb05",
+   "original_size": [
+    4288,
+    2848
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1452274381522-521513015433"
+  },
+  "lioness": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1458724338480-79bc7a8352e4.jpg",
+   "blob": "11cb793bd56fd6972a2a0b1db02c7a95ee747215",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1458724338480-79bc7a8352e4"
+  },
+  "walrus-beach": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1460899960812-f6ee1ecaf117.jpg",
+   "blob": "01d3c6daf0b3c7bd7d34dbaf31d76c9055bc49a5",
+   "original_size": [
+    4579,
+    3271
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1460899960812-f6ee1ecaf117"
+  },
+  "polar-bear": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465232377925-cce9a9d87843.jpg",
+   "blob": "69ab03d0b1e545b041e7986db56b7e8bfab7e83e",
+   "original_size": [
+    5616,
+    3744
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465232377925-cce9a9d87843"
+  },
+  "leaping-antelope": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1466721591366-2d5fba72006d.jpg",
+   "blob": "7dde4d4cbe662fca37911fb3af17d13f45dc9ea3",
+   "original_size": [
+    4221,
+    2980
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1466721591366-2d5fba72006d"
+  },
+  "lion-s-mane": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470848051974-964b789cb6fa.jpg",
+   "blob": "5db9ba2de0769cd8661bee11bb90c6caadced0af",
+   "original_size": [
+    3723,
+    2481
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470848051974-964b789cb6fa"
+  },
+  "sea-turtle": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1471079502516-250c19af6928.jpg",
+   "blob": "d32e29b65ebe822ddf04cc83ebdd182e6f99cbe5",
+   "original_size": [
+    4000,
+    3000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1471079502516-250c19af6928"
+  },
+  "seal-on-the-rocks": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476853188802-e94dc0c8d638.jpg",
+   "blob": "248c80aa71ba0f0e923095d69d6fc1346a70b18b",
+   "original_size": [
+    5113,
+    2876
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476853188802-e94dc0c8d638"
+  },
+  "elephant": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476915961312-8bd9504357c9.jpg",
+   "blob": "339438d3a1512fd977b3ba6be5015e6fde0a2ed1",
+   "original_size": [
+    4896,
+    3264
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476915961312-8bd9504357c9"
+  },
+  "resting-buck": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476922027627-aa7293e3aaa8.jpg",
+   "blob": "7414bbe9e02a384da5368619b730fa53a51782f6",
+   "original_size": [
+    2200,
+    3300
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476922027627-aa7293e3aaa8"
+  },
+  "cheetah": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477120696339-2258698d9d72.jpg",
+   "blob": "5c35f63ecba4b4ffbaa40fa44d261b7dde2ba20e",
+   "original_size": [
+    4928,
+    3280
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477120696339-2258698d9d72"
+  },
+  "stag-in-the-woods": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477158807485-152d98abe359.jpg",
+   "blob": "c7179336259969226c39753a489fb90d7ad5603f",
+   "original_size": [
+    2903,
+    4383
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477158807485-152d98abe359"
+  },
+  "squirrel": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477589170743-6d8dd4da1e1b.jpg",
+   "blob": "1ff92ae4c8f6750909699c572db74b85f5ffe24b",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477589170743-6d8dd4da1e1b"
+  },
+  "crocodile": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477764085876-1df3917e052f.jpg",
+   "blob": "474456be2d0badee15e0b6aba23a82110a6570d6",
+   "original_size": [
+    5363,
+    3575
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477764085876-1df3917e052f"
+  },
+  "tiger-at-rest": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477764250597-dffe9f601ae8.jpg",
+   "blob": "8ad9b44d55bdc8c7a9af70a202e9e8b6adf08795",
+   "original_size": [
+    3720,
+    2480
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477764250597-dffe9f601ae8"
+  },
+  "iguana": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477764454169-4cee4cbe077f.jpg",
+   "blob": "124bf6b8c681f626d86aa727c45ef19ad06c7863",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477764454169-4cee4cbe077f"
+  },
+  "leopard-in-a-tree": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477949775154-d739b82400b3.jpg",
+   "blob": "6f261cd57fed4f85d5e9f2989b890a9c4e022fd3",
+   "original_size": [
+    4288,
+    2848
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477949775154-d739b82400b3"
+  },
+  "red-fox": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1478250205167-6965d29e47c5.jpg",
+   "blob": "5643e61b75277a0cb1ef99f23ec67a723fdaddc4",
+   "original_size": [
+    5054,
+    3374
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1478250205167-6965d29e47c5"
+  },
+  "jellyfish": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1440227537815-f4476b789291.jpg",
+   "blob": "39ada20083991ea839f3c17342e96ea3c7a200ba",
+   "original_size": [
+    3500,
+    2333
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1440227537815-f4476b789291"
+  },
+  "river-otters": {
+   "from": "budgie",
+   "path": "backgrounds/oakland-zoo-otters.jpg",
+   "blob": "0a8f1dc4d60b302473a2817cb26f1a8661891d86",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "pug-in-a-blanket": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1433162653888-a571db5ccccf.jpg",
+   "blob": "de068a3473a3c20cb067a49f5877fe4321361dac",
+   "original_size": [
+    4951,
+    3301
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1433162653888-a571db5ccccf"
+  },
+  "fetch": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1456143077270-30de0a1bf7bc.jpg",
+   "blob": "791a8bc13d9c4793c2004e5573bab22b76361fa2",
+   "original_size": [
+    5456,
+    3632
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1456143077270-30de0a1bf7bc"
+  },
+  "golden-retriever": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1457144759132-40d119c2f120.jpg",
+   "blob": "19874109ed9b1aef5cdc73dca386f11644104171",
+   "original_size": [
+    5616,
+    3744
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1457144759132-40d119c2f120"
+  },
+  "windswept-pony": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1466154714956-9f5f64682fcc.jpg",
+   "blob": "7d85c8400c50036a60a26965e81836350a5931c7",
+   "original_size": [
+    5392,
+    3759
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1466154714956-9f5f64682fcc"
+  },
+  "speckled-hen": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1471623817296-aa07ae5c9f47.jpg",
+   "blob": "478e9632ed3d3fb3d9c798471b9049569e647363",
+   "original_size": [
+    4096,
+    2731
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1471623817296-aa07ae5c9f47"
+  },
+  "feeding-time": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476916713558-2842194a8e49.jpg",
+   "blob": "3dbdbf0317abdc40aee512e5da4c38b894cc9ef8",
+   "original_size": [
+    4896,
+    3264
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476916713558-2842194a8e49"
+  },
+  "chestnut-horse": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477080516848-367ac41e6a9a.jpg",
+   "blob": "a411d22b57d91d281495a1d51d39ae0ff87dbce0",
+   "original_size": [
+    3648,
+    5472
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477080516848-367ac41e6a9a"
+  },
+  "kitten-in-a-basket": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477349585464-d181ff510abb.jpg",
+   "blob": "c74c9031729daa48f4e4b2f2fea8766c2e88f2d9",
+   "original_size": [
+    6000,
+    3376
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477349585464-d181ff510abb"
+  },
+  "spaniel-in-autumn": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477460434135-b7a81349b2cc.jpg",
+   "blob": "f2c3eceaa0f038b9b07678a233d66d00f6689599",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477460434135-b7a81349b2cc"
+  },
+  "harbour-cat": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477823412905-e474a166e6c0.jpg",
+   "blob": "9e3ed06e757307c520c68e5ab11a1495abdb273e",
+   "original_size": [
+    5892,
+    3934
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477823412905-e474a166e6c0"
+  },
+  "pony-herd": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1478028928718-7bfdb1b32095.jpg",
+   "blob": "539f2d62d3de6cc28bf9a9ded0498c55b0e435cc",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1478028928718-7bfdb1b32095"
+  },
+  "happy-dog": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1478029973231-f42d99fe5c20.jpg",
+   "blob": "ea94ed637ac79d363dea8e863df2496b2322068a",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1478029973231-f42d99fe5c20"
+  },
+  "blue-eyed-cat": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1478098711619-5ab0b478d6e6.jpg",
+   "blob": "9c6b2f1cc4fa51327f889d6774143e5aa2cdc899",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1478098711619-5ab0b478d6e6"
+  },
+  "rusty-truck": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1456318019777-ccdc4d5b2396.jpg",
+   "blob": "4344c02e9b0872b6dc32cd8f637191321052d8cb",
+   "original_size": [
+    3872,
+    2592
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1456318019777-ccdc4d5b2396"
+  },
+  "vulture-landing": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1453743327117-664e2bf4e951.jpg",
+   "blob": "badfd03078b5d79799e0a6c47fb2f6817c27e550",
+   "original_size": [
+    1920,
+    1280
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1453743327117-664e2bf4e951"
+  },
+  "toucan": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477764160862-7a5a091d1be1.jpg",
+   "blob": "62a340f40b6471b9272bfda8a69d029263a5483b",
+   "original_size": [
+    5116,
+    3411
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477764160862-7a5a091d1be1"
+  },
+  "macaw-on-a-branch": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477812444728-4c3e6fbc4d15.jpg",
+   "blob": "15d2f3739f589dec59ee540edf1038129b8fd026",
+   "original_size": [
+    3000,
+    2002
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477812444728-4c3e6fbc4d15"
+  },
+  "starling": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1478097929495-a4f52f4606eb.jpg",
+   "blob": "e8d8a7fa36cbe151ad008e96c57f6283686ac590",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1478097929495-a4f52f4606eb"
+  },
+  "superb-parrot": {
+   "from": "faunamap",
+   "path": "birds/polytelis-swainsonii/large.jpg",
+   "blob": "46f264e765bca675ff7ee510364839f4cfb4da0e",
+   "original_size": [
+    1024,
+    692
+   ],
+   "licence": "CC0-1.0"
+  },
+  "red-headed-woodpecker": {
+   "from": "faunamap",
+   "path": "birds/melanerpes-erythrocephalus/large.jpg",
+   "blob": "0d4ebe0fb96b6bd0d3f17dc4bd78b5bcbea85f0d",
+   "original_size": [
+    1024,
+    808
+   ],
+   "licence": "CC0-1.0"
+  },
+  "red-shouldered-hawk": {
+   "from": "faunamap",
+   "path": "birds/buteo-lineatus/large.jpg",
+   "blob": "6ec966a2e5ec1c268012e259a17fa282d1a1159e",
+   "original_size": [
+    1023,
+    765
+   ],
+   "licence": "CC0-1.0"
+  },
+  "white-ibis": {
+   "from": "faunamap",
+   "path": "birds/eudocimus-albus/large.jpg",
+   "blob": "0a495cc2d21f958d8d932b0a5f7b1062e29743f2",
+   "original_size": [
+    1023,
+    731
+   ],
+   "licence": "CC0-1.0"
+  },
+  "oystercatcher": {
+   "from": "faunamap",
+   "path": "birds/haematopus-ostralegus/large.jpg",
+   "blob": "42f81cc4ab6e46c8946e4d45d2c2ce9004155b29",
+   "original_size": [
+    1024,
+    768
+   ],
+   "licence": "CC0-1.0"
+  },
+  "black-headed-oriole": {
+   "from": "faunamap",
+   "path": "birds/oriolus-larvatus/large.jpg",
+   "blob": "f3864bca71506317ba0834187c3556ccbe24ee5f",
+   "original_size": [
+    1024,
+    683
+   ],
+   "licence": "CC0-1.0"
+  },
+  "blackburnian-warbler": {
+   "from": "faunamap",
+   "path": "birds/setophaga-fusca/large.jpg",
+   "blob": "b64f59fbdec85ccf08675ac75ec6fd73e60c40f5",
+   "original_size": [
+    1024,
+    813
+   ],
+   "licence": "CC0-1.0"
+  },
+  "red-winged-parrot": {
+   "from": "faunamap",
+   "path": "birds/aprosmictus-erythropterus/large.jpg",
+   "blob": "e35c60792f3b8a966b99573d24cf2d7f9df6c621",
+   "original_size": [
+    1024,
+    752
+   ],
+   "licence": "CC0-1.0"
+  },
+  "hummingbird": {
+   "from": "faunamap",
+   "path": "birds/heliangelus-exortis/large.jpg",
+   "blob": "d8e861d9393a09bcae11a3308e5a3c14338571b3",
+   "original_size": [
+    1024,
+    768
+   ],
+   "licence": "CC0-1.0"
+  },
+  "crimson-rosella": {
+   "from": "faunamap",
+   "path": "birds/platycercus-elegans/large.jpg",
+   "blob": "bb58b368764d96a47d2a83702ad049088cc1f8b1",
+   "original_size": [
+    1024,
+    722
+   ],
+   "licence": "CC0-1.0"
+  },
+  "european-roller": {
+   "from": "faunamap",
+   "path": "birds/coracias-garrulus/large.jpg",
+   "blob": "a5f56b77de330fdd6de16ae7d65740433e5a9662",
+   "original_size": [
+    1024,
+    683
+   ],
+   "licence": "CC0-1.0"
+  },
+  "summer-tanager": {
+   "from": "faunamap",
+   "path": "birds/piranga-rubra/large.jpg",
+   "blob": "889e589acc91be9be8345353e64a8ceb1d327d32",
+   "original_size": [
+    1023,
+    682
+   ],
+   "licence": "CC0-1.0"
+  },
+  "blue-and-yellow-macaw": {
+   "from": "faunamap",
+   "path": "birds/ara-ararauna/large.jpg",
+   "blob": "e0e3ae64be861d2d9f65511b63158507f85477d5",
+   "original_size": [
+    1024,
+    616
+   ],
+   "licence": "CC0-1.0"
+  },
+  "gouldian-finch": {
+   "from": "faunamap",
+   "path": "birds/chloebia-gouldiae/large.jpg",
+   "blob": "5dc42237a76be66c79329db535883463e16851f5",
+   "original_size": [
+    1024,
+    671
+   ],
+   "licence": "CC0-1.0"
+  },
+  "little-owl": {
+   "from": "faunamap",
+   "path": "birds/athene-noctua/large.jpg",
+   "blob": "506b1e9e2f06d088d897480647ae60ff7301cf42",
+   "original_size": [
+    1024,
+    683
+   ],
+   "licence": "CC0-1.0"
+  },
+  "peacock": {
+   "from": "faunamap",
+   "path": "birds/pavo-cristatus/large.jpg",
+   "blob": "b58968e710c728204117baa09e42c305b25b7671",
+   "original_size": [
+    1023,
+    683
+   ],
+   "licence": "CC0-1.0"
+  },
+  "california-quail": {
+   "from": "faunamap",
+   "path": "birds/callipepla-californica/large.jpg",
+   "blob": "ce241f2f46d733832ab6aa3958fa38a63a3df322",
+   "original_size": [
+    1024,
+    736
+   ],
+   "licence": "CC0-1.0"
+  },
+  "snowy-owl": {
+   "from": "faunamap",
+   "path": "birds/bubo-scandiacus/large.jpg",
+   "blob": "f69f32ee1aed76c40a0cc8c4632e79fc801a05ae",
+   "original_size": [
+    1000,
+    726
+   ],
+   "licence": "CC0-1.0"
+  },
+  "pheasant": {
+   "from": "faunamap",
+   "path": "birds/phasianus-colchicus/large.jpg",
+   "blob": "30255e5b02d7bb632a5b1038fb9de1e8d2c41161",
+   "original_size": [
+    1024,
+    768
+   ],
+   "licence": "CC0-1.0"
+  },
+  "american-robin": {
+   "from": "faunamap",
+   "path": "birds/turdus-migratorius/large.jpg",
+   "blob": "d59c950bf2b1c708af1a204d41622cf6c323fdd2",
+   "original_size": [
+    1024,
+    751
+   ],
+   "licence": "CC0-1.0"
+  },
+  "canyon-wren": {
+   "from": "budgie",
+   "path": "backgrounds/canyon-wren.jpg",
+   "blob": "c9b77dd7fd97c3d596092f5549f65b9d7e9cad00",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "osprey": {
+   "from": "budgie",
+   "path": "backgrounds/perched-osprey.jpg",
+   "blob": "cfa488eaa4155b45561b077089a43b902f7db823",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "shrike": {
+   "from": "budgie",
+   "path": "backgrounds/perched-shrike.jpg",
+   "blob": "b6341547839dda02c965409b2c0f7a1ba3d067eb",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "green-heron-in-the-mangroves": {
+   "from": "budgie",
+   "path": "backgrounds/pondering-heron.jpg",
+   "blob": "3d1ef255ff29c673acab10100f7cfc1b02f1b2ed",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "anhinga": {
+   "from": "budgie",
+   "path": "backgrounds/sunning-anhinga.jpg",
+   "blob": "b985446ab53db3eafe6c11e1f23e88db1f3f2788",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "redwood-canopy": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1416169607655-0c2b3ce2e1cc.jpg",
+   "blob": "45fec587ef259e1927d0d730e6dd76ed9b96c090",
+   "original_size": [
+    3264,
+    2448
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1416169607655-0c2b3ce2e1cc"
+  },
+  "thundering-falls": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1431057499046-ecd6e0f36ebe.jpg",
+   "blob": "c2e8fb51c700dfe2f6641eb1111b7c4d4fc0977f",
+   "original_size": [
+    2529,
+    1686
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1431057499046-ecd6e0f36ebe"
+  },
+  "mountain-clouds": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1432117068802-b224427256a5.jpg",
+   "blob": "6a824b4a1e76c0ea4492be47f8ac940eb1e716e8",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1432117068802-b224427256a5"
+  },
+  "lake-jetty": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1433360405326-e50f909805b3.jpg",
+   "blob": "44f115be6e8db5c61a8cc2c2cd9319ed5d4e1caf",
+   "original_size": [
+    4928,
+    3264
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1433360405326-e50f909805b3"
+  },
+  "base-camp": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1437382944886-45a9f73d4158.jpg",
+   "blob": "f177a481b476126d0a246383bd80bd62b9c8eabe",
+   "original_size": [
+    4608,
+    3072
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1437382944886-45a9f73d4158"
+  },
+  "switchback-sunset": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1437650128481-845e6e35bd75.jpg",
+   "blob": "d8de39113dba8a5871a50dd2863b7b6825da97ba",
+   "original_size": [
+    6016,
+    4016
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1437650128481-845e6e35bd75"
+  },
+  "mirror-lake": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1439123068749-20f4035bd7ed.jpg",
+   "blob": "84527eda39d982cf9fc46121c31013303c99e9fe",
+   "original_size": [
+    6016,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1439123068749-20f4035bd7ed"
+  },
+  "valley-sunrise": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1440557653082-e8e186733eeb.jpg",
+   "blob": "8f8f55185e68873dcf225918e7581b01bac8f024",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1440557653082-e8e186733eeb"
+  },
+  "ghost-forest": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1442473483905-95eb436675f1.jpg",
+   "blob": "bcc2c3cd71151d2e301d7ed26599f381b9714bc4",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1442473483905-95eb436675f1"
+  },
+  "fjord-from-the-cliff": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1443890484047-5eaa67d1d630.jpg",
+   "blob": "e5b18bf6e848328be7480dd6e17a3296b5904a2a",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1443890484047-5eaa67d1d630"
+  },
+  "red-rock-glow": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1447834353189-91c48abf20e1.jpg",
+   "blob": "5d7b861ebcc3c7f8f186ec1cfeabed8c24d04647",
+   "original_size": [
+    3844,
+    2563
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1447834353189-91c48abf20e1"
+  },
+  "emerald-gorge": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1447958374760-1ce70cf11ee3.jpg",
+   "blob": "92780c3d97737b8d0fa369219fda662ab9f7f8c9",
+   "original_size": [
+    6945,
+    4635
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1447958374760-1ce70cf11ee3"
+  },
+  "highland-tarn": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1449057528837-7ca097b3520c.jpg",
+   "blob": "0af3845c3f357aefd6bf2a5e78f4abb7aeb31c7f",
+   "original_size": [
+    2500,
+    1582
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1449057528837-7ca097b3520c"
+  },
+  "ridge-road": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1451337516015-6b6e9a44a8a3.jpg",
+   "blob": "6f4c4f11e3cc4e65f4a7d610bd7a319171726327",
+   "original_size": [
+    3914,
+    2935
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1451337516015-6b6e9a44a8a3"
+  },
+  "tipis-under-the-stars": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1452473767141-7c6086eacf42.jpg",
+   "blob": "7096ede0bae0affa30c0071a65a03b7bca519126",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1452473767141-7c6086eacf42"
+  },
+  "balloon-over-the-lake": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1452711932549-e7ea7f129399.jpg",
+   "blob": "94a5e920baddab0e4622cf3023a88e3eb9c3f524",
+   "original_size": [
+    2465,
+    1669
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1452711932549-e7ea7f129399"
+  },
+  "granite-valley": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1454982523318-4b6396f39d3a.jpg",
+   "blob": "1fdcccee6f9b4c8807ba95a156209111d2311907",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1454982523318-4b6396f39d3a"
+  },
+  "red-canoe": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1458571037713-913d8b481dc6.jpg",
+   "blob": "c746e2eec4ac81944c0964cd2a37774d7e368ae6",
+   "original_size": [
+    4924,
+    3262
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1458571037713-913d8b481dc6"
+  },
+  "above-the-clouds": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1458668383970-8ddd3927deed.jpg",
+   "blob": "2b89d9edca07c19aec0c479eb4b1a4a4d38ccde1",
+   "original_size": [
+    3872,
+    2592
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1458668383970-8ddd3927deed"
+  },
+  "pine-forest": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1458724029936-2cc6ee38f5ef.jpg",
+   "blob": "1bba18e50fd74922dea20b531c4e196f1e5fd209",
+   "original_size": [
+    4979,
+    3319
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1458724029936-2cc6ee38f5ef"
+  },
+  "fire-sky": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1459445364195-16475050193c.jpg",
+   "blob": "907b2a461c375782a2d9c85e843fba9a55742a01",
+   "original_size": [
+    3652,
+    2832
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1459445364195-16475050193c"
+  },
+  "lone-fir": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1460388052839-a52677720738.jpg",
+   "blob": "195348bc8a4c68368b661c1998ed98831337ee59",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1460388052839-a52677720738"
+  },
+  "gorge-bridge": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1462663608395-404cb6246eaf.jpg",
+   "blob": "50138668040a406c83b485b0aa149c1cf682f8ce",
+   "original_size": [
+    2050,
+    1536
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1462663608395-404cb6246eaf"
+  },
+  "alpine-meadow": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1463003416389-296a1ad37ca0.jpg",
+   "blob": "9479b67ad84bf3a83bf78e4201605faefc87ab45",
+   "original_size": [
+    3264,
+    2448
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1463003416389-296a1ad37ca0"
+  },
+  "slot-canyon-light": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1463412855783-af97e375664b.jpg",
+   "blob": "ffd9ae5c451d1984af4bc665da0dd1ea442de189",
+   "original_size": [
+    7360,
+    4912
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1463412855783-af97e375664b"
+  },
+  "desert-plain": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1463595373836-6e0b0a8ee322.jpg",
+   "blob": "454cdfdcca96c0c55acb0c21e6f843088c578430",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1463595373836-6e0b0a8ee322"
+  },
+  "winding-hill-road": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1463950922781-0e6d07cbd146.jpg",
+   "blob": "8695235d44ab43d62f32b5317c507114eed5f127",
+   "original_size": [
+    3000,
+    2000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1463950922781-0e6d07cbd146"
+  },
+  "aurora-over-the-lake": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1464054313797-e27fb58e90a9.jpg",
+   "blob": "acc5e380e6bbb4c800815ce3faaf876d0235d06b",
+   "original_size": [
+    5252,
+    3488
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1464054313797-e27fb58e90a9"
+  },
+  "mountain-valley": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1464822759023-fed622ff2c3b.jpg",
+   "blob": "71e81eeb6921b52ab6facf53628e2f909d74b0b6",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1464822759023-fed622ff2c3b"
+  },
+  "volcano-crater": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1469826834904-e92950ee5bf9.jpg",
+   "blob": "86dcdd41a5164da00832014df1f40d2619e9c87a",
+   "original_size": [
+    3823,
+    2616
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1469826834904-e92950ee5bf9"
+  },
+  "hoodoos": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465281508053-aee07fc08957.jpg",
+   "blob": "76657f8742303503163a7be3f1f263389ccb82b0",
+   "original_size": [
+    4162,
+    2775
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465281508053-aee07fc08957"
+  },
+  "dune-shadows": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465328610639-388f315eb31b.jpg",
+   "blob": "5c8306e54e9680e8a6c304d24d89fc982a8360c8",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465328610639-388f315eb31b"
+  },
+  "light-on-the-mountains": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1467094568967-95f87ee9c873.jpg",
+   "blob": "784badd8946d44512bd0723aa9bbed3aa0c878e4",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1467094568967-95f87ee9c873"
+  },
+  "milky-way": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1467173572719-f14b9fb86e5f.jpg",
+   "blob": "daa00fea9bbf371f55c459602759cc188d2b4a83",
+   "original_size": [
+    4964,
+    3309
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1467173572719-f14b9fb86e5f"
+  },
+  "cloud-peaks": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1469212044023-0e55b4b9745a.jpg",
+   "blob": "03a4243991797c2606076c1b35de09e0b09a179b",
+   "original_size": [
+    4928,
+    3264
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1469212044023-0e55b4b9745a"
+  },
+  "peak-at-sunset": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470104240373-bc1812eddc9f.jpg",
+   "blob": "4762050d18d1883fb355755a52d23a4ea6c91c77",
+   "original_size": [
+    3840,
+    2560
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470104240373-bc1812eddc9f"
+  },
+  "glacier": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1474821792123-fa67193d18a5.jpg",
+   "blob": "ed0693226f1331b2fa2dd57164ebf9444d9e678e",
+   "original_size": [
+    4000,
+    3000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1474821792123-fa67193d18a5"
+  },
+  "golden-hills": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1475439242971-afb6fcc1ba22.jpg",
+   "blob": "7e754b6ff875c0b08ffd4a5b9d20f8c3b64a6998",
+   "original_size": [
+    3822,
+    2592
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1475439242971-afb6fcc1ba22"
+  },
+  "falls-below-the-peak": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477225304162-88c631efd49e.jpg",
+   "blob": "76793654e153591c943372fd04e865f337cc8dbd",
+   "original_size": [
+    7377,
+    4922
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477225304162-88c631efd49e"
+  },
+  "pink-thunderhead": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1454540723233-f0b9ff08b132.jpg",
+   "blob": "badd338f2c6777e8fefe37be28347bac6c141665",
+   "original_size": [
+    5107,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1454540723233-f0b9ff08b132"
+  },
+  "snow-drift": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1456374407032-6e4baf58fb62.jpg",
+   "blob": "8347380125a0c9749d95986cb4926494fab72555",
+   "original_size": [
+    4000,
+    2667
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1456374407032-6e4baf58fb62"
+  },
+  "misty-river": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1456428199391-a3b1cb5e93ab.jpg",
+   "blob": "6ce42f9e6f10463310e2eade9afa3ddd4aa2ad62",
+   "original_size": [
+    4032,
+    2268
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1456428199391-a3b1cb5e93ab"
+  },
+  "forest-tunnel": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1458324124043-7803d4fec380.jpg",
+   "blob": "6878b2a7ff577f24adcc184b65f90b4dc9124a53",
+   "original_size": [
+    4867,
+    3215
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1458324124043-7803d4fec380"
+  },
+  "ski-lift-in-fog": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1458400411386-5ae465c4e57e.jpg",
+   "blob": "bc9e21e1087dbb7030c541c79aa9ca81956f27c6",
+   "original_size": [
+    3396,
+    2000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1458400411386-5ae465c4e57e"
+  },
+  "frosted-forest": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1459197648846-52de5e4d1e9a.jpg",
+   "blob": "b7ae3ce0283fd3424aed20218c6dca810bcad026",
+   "original_size": [
+    5616,
+    3744
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1459197648846-52de5e4d1e9a"
+  },
+  "snowy-range": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1460378150801-e2c95cb65a50.jpg",
+   "blob": "d1acf0729e737d581b08662435503a07f6e9600b",
+   "original_size": [
+    2731,
+    1536
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1460378150801-e2c95cb65a50"
+  },
+  "field-path": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1461175905877-4c544d68b675.jpg",
+   "blob": "db9058f8c8e123310377af86451ace4850c6f8c6",
+   "original_size": [
+    1891,
+    1062
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1461175905877-4c544d68b675"
+  },
+  "still-lake": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1462819067004-905a72ea3996.jpg",
+   "blob": "55ccf38683c1227978cf89581230d1fdbacc5f7f",
+   "original_size": [
+    7360,
+    4912
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1462819067004-905a72ea3996"
+  },
+  "island-in-the-clouds": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465205568425-23fdd3805e49.jpg",
+   "blob": "341275ddecbdc5c62f73ecdb0c33bc1e552068ce",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465205568425-23fdd3805e49"
+  },
+  "desert-ridge": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465441494912-68f5747c3fe0.jpg",
+   "blob": "f614bb84a42ef2893e357e8baa74b40d739950b6",
+   "original_size": [
+    4928,
+    3264
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465441494912-68f5747c3fe0"
+  },
+  "forest-road-from-above": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476231682828-37e571bc172f.jpg",
+   "blob": "becf664800a7d8b53bde5f15602231e83b6b5523",
+   "original_size": [
+    4000,
+    3000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476231682828-37e571bc172f"
+  },
+  "open-road": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477348188230-3b118ccff845.jpg",
+   "blob": "b490d8841b026f62534a6a05a2be4543473eae18",
+   "original_size": [
+    5000,
+    3334
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477348188230-3b118ccff845"
+  },
+  "peak-in-the-clouds": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477588810655-f7b477637c20.jpg",
+   "blob": "979a28219f17fac2e3fa9ff61e0f31dd326cb580",
+   "original_size": [
+    5472,
+    3078
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477588810655-f7b477637c20"
+  },
+  "dune-hikers": {
+   "from": "budgie",
+   "path": "backgrounds/extreme-desert-hike.jpg",
+   "blob": "da72fc5e424814a6635bb2a69dd9894eddc59a40",
+   "original_size": [
+    3840,
+    2560
+   ],
+   "licence": "CC0-1.0"
+  },
+  "lake-sherburne": {
+   "from": "budgie",
+   "path": "backgrounds/lake-sherburne.jpg",
+   "blob": "34a280eb816874ae3c46dd4f59617f503d058d53",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "tea-gardens": {
+   "from": "budgie",
+   "path": "backgrounds/tea-gardens.jpg",
+   "blob": "d34ba3f6a085e7e6f10a258aed0468a9f8fcc189",
+   "original_size": [
+    3840,
+    2560
+   ],
+   "licence": "CC0-1.0"
+  },
+  "dunes-at-twilight": {
+   "from": "popos",
+   "path": "original/jared-evans-119758.jpg",
+   "blob": "6de6c8304fd820c69f889b936674fb1f376012ac",
+   "original_size": [
+    6016,
+    3530
+   ],
+   "licence": "CC0-1.0",
+   "author": "Jared Evans",
+   "page": "https://unsplash.com/photos/Wwg1TzCuV9E"
+  },
+  "dolomite-ridges": {
+   "from": "elementary",
+   "path": "backgrounds/Canazei Granite Ridges.jpg",
+   "blob": "bbb3f4794b712f739afb04464ebcc73e4a537c91",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "title": "Canazei Granite Ridges",
+   "page": "https://unsplash.com/photos/yrwpJwDNSHE",
+   "author": "Benjamin Voros",
+   "author_source": "pop-os/wallpapers README lists the same Unsplash page as benjamin-voros-250200.jpg"
+  },
+  "mountain-at-dusk": {
+   "from": "kde",
+   "path": "Mountain/contents/images/5120x2880.png",
+   "blob": "223dcee9a8566db64b5b257c599139f185381601",
+   "original_size": [
+    5120,
+    2880
+   ],
+   "licence": "CC-BY-SA-4.0",
+   "licence_as_stated": "CC-BY-SA-4.0",
+   "author": "Andy Betts",
+   "title": "Mountain",
+   "licence_source": "Mountain/metadata.json"
+  },
+  "forest-path": {
+   "from": "kde",
+   "path": "Path/contents/images/2560x1600.jpg",
+   "blob": "e4cf5d8206e9b73bb601be9037fe8685b6112e41",
+   "original_size": [
+    2560,
+    1600
+   ],
+   "licence": "LGPL-3.0",
+   "licence_as_stated": "LGPLv3",
+   "author": "Risto Saukonpää",
+   "title": "Path",
+   "licence_source": "Path/metadata.json"
+  },
+  "midsummer-night-lake": {
+   "from": "kde",
+   "path": "summer_1am/contents/images/2560x1600.jpg",
+   "blob": "6c60a2b39ec13b1c5aa73808097c9525c5f540f9",
+   "original_size": [
+    2560,
+    1600
+   ],
+   "licence": "LGPL-3.0",
+   "licence_as_stated": "LGPLv3",
+   "author": "Risto Saukonpää",
+   "title": "summer 1am",
+   "licence_source": "summer_1am/metadata.json"
+  },
+  "low-tide": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1421749810611-438cc492b581.jpg",
+   "blob": "a2b05acf7090e88bf159f9a993eaee207fe2575b",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1421749810611-438cc492b581"
+  },
+  "sea-stack-reflection": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1432383079404-c66efb4828a3.jpg",
+   "blob": "8b819342fdc9f4fe7a4fad9bdf94eb40d5a0cd16",
+   "original_size": [
+    3900,
+    3120
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1432383079404-c66efb4828a3"
+  },
+  "cove-cliffs": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1433190152045-5a94184895da.jpg",
+   "blob": "5d2f8d8c5edf0e86517f17ad079ffd0681a2d457",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1433190152045-5a94184895da"
+  },
+  "mountain-coast": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1437652010333-fbf2cd02a4f8.jpg",
+   "blob": "c9834b803cb89f471fd741817ae1a07147e7483c",
+   "original_size": [
+    6016,
+    4016
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1437652010333-fbf2cd02a4f8"
+  },
+  "black-sand-beach": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1449960238630-7e720e630019.jpg",
+   "blob": "4accf0abddc151e5b130e237309709ad11cfd464",
+   "original_size": [
+    4000,
+    2667
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1449960238630-7e720e630019"
+  },
+  "sea-foam": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1452110040644-6751c0c95836.jpg",
+   "blob": "a5c7679952ae598dd2b8275e67793a17b13ada4b",
+   "original_size": [
+    3596,
+    2393
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1452110040644-6751c0c95836"
+  },
+  "curling-wave": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1452723312111-3a7d0db0e024.jpg",
+   "blob": "1e9f7323778b822696bc82bf8e1b3fe622c82e80",
+   "original_size": [
+    5184,
+    2916
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1452723312111-3a7d0db0e024"
+  },
+  "wave-barrel": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1454123253751-1fe2b9e0c10d.jpg",
+   "blob": "0ddc3078bc36782f9bba741c8bb05c9cab521729",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1454123253751-1fe2b9e0c10d"
+  },
+  "hidden-cove-falls": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1460500063983-994d4c27756c.jpg",
+   "blob": "aa3a8f63b4140b05a80cdc4a40a5f2763d0d05b6",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1460500063983-994d4c27756c"
+  },
+  "sea-gate": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1461301214746-1e109215d6d3.jpg",
+   "blob": "7dfdd351a14cd0a8008fb11cbcdd358001f552f0",
+   "original_size": [
+    4276,
+    2851
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1461301214746-1e109215d6d3"
+  },
+  "crashing-surf": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1464400694175-33544b41703d.jpg",
+   "blob": "92fb544a176ce407dc4d6b2375a56e6da05140c8",
+   "original_size": [
+    5751,
+    3834
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1464400694175-33544b41703d"
+  },
+  "headland-from-above": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470660513416-5494d0eab742.jpg",
+   "blob": "68e0ae4132e0db8b3f6b19d76c3996310004fb2e",
+   "original_size": [
+    3992,
+    2242
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470660513416-5494d0eab742"
+  },
+  "shoreline": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1473970367503-7d7f8d1bf998.jpg",
+   "blob": "8a02eebe52ab3a99f4d99858f51414535f691298",
+   "original_size": [
+    2500,
+    1404
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1473970367503-7d7f8d1bf998"
+  },
+  "beach-road-from-above": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477289356685-84931feb3f12.jpg",
+   "blob": "f81d6567c394affdac1e41815f9d3b2142896bf7",
+   "original_size": [
+    3768,
+    2120
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477289356685-84931feb3f12"
+  },
+  "fjord-boat": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1443926886562-c91054221a5c.jpg",
+   "blob": "06a01f8eb3ed1e281fddba17edaa8e6d9e856a65",
+   "original_size": [
+    3914,
+    5863
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1443926886562-c91054221a5c"
+  },
+  "through-the-pier-arch": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1457496037713-bd166dcf6e9e.jpg",
+   "blob": "f4a3ba2e967b3a34e8bf2c232ec9b618a9e97b08",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1457496037713-bd166dcf6e9e"
+  },
+  "big-wave": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470214304380-aadaedcfff84.jpg",
+   "blob": "fb4b24ab9ec0ac43f5d57e0a8a29f30e7e97ba42",
+   "original_size": [
+    2959,
+    1797
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470214304380-aadaedcfff84"
+  },
+  "storm-at-sea": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1451417379553-15d8e8f49cde.jpg",
+   "blob": "3f5922dbf5c4c929d7ae5b4a3e5f0df2d83537b0",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1451417379553-15d8e8f49cde"
+  },
+  "green-island": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1464013778555-8e723c2f01f8.jpg",
+   "blob": "aaa8910a680c6158e1b1d7fb9a8accce986ab38d",
+   "original_size": [
+    5464,
+    3643
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1464013778555-8e723c2f01f8"
+  },
+  "surf-coast": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465284958051-1353268c077d.jpg",
+   "blob": "6586226e615b8d66c440c93bb7b1d74ae4a63614",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465284958051-1353268c077d"
+  },
+  "misty-fjord": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470897655254-05feb2d2ab97.jpg",
+   "blob": "0bc1229e777426df0f10e0cc08143bff9d453801",
+   "original_size": [
+    4633,
+    3089
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470897655254-05feb2d2ab97"
+  },
+  "kayaks-from-above": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476937578872-e13654674462.jpg",
+   "blob": "7f7405adde892d4d223f8e819571a50b23de626b",
+   "original_size": [
+    3401,
+    2242
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476937578872-e13654674462"
+  },
+  "sea-to-sand": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477069077421-fb436712c28b.jpg",
+   "blob": "e278b41cdc21af27f0b756856f10c96e4f9d4120",
+   "original_size": [
+    2367,
+    2367
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477069077421-fb436712c28b"
+  },
+  "pier-at-sunset": {
+   "from": "elementary",
+   "path": "backgrounds/Sunset by the Pier.jpg",
+   "blob": "c04159676e76262cd1e91252567a3df8c052447e",
+   "original_size": [
+    5470,
+    3646
+   ],
+   "licence": "CC0-1.0",
+   "title": "Sunset by the Pier",
+   "page": "https://unsplash.com/photos/ces8_Bo7bhQ"
+  },
+  "rowing-boats-at-sunset": {
+   "from": "kde",
+   "path": "EveningGlow/contents/images/2560x1600.jpg",
+   "blob": "951ea596eb4a8385d0f82f496d60cf8ede0aef4a",
+   "original_size": [
+    2560,
+    1600
+   ],
+   "licence": "LGPL-3.0",
+   "licence_as_stated": "LGPLv3",
+   "author": "Ian Hex",
+   "title": "Evening Glow",
+   "licence_source": "EveningGlow/metadata.json"
+  },
+  "lake-house": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1434434319959-1f886517e1fe.jpg",
+   "blob": "09d74a8317fe4fad5dcf9da1a37c1b1500df9148",
+   "original_size": [
+    2048,
+    1153
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1434434319959-1f886517e1fe"
+  },
+  "snowy-cabin": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1447877085163-3cce903855cd.jpg",
+   "blob": "355ce8dc9f23087ab8eaeb8c667612e062ea2d64",
+   "original_size": [
+    1920,
+    1280
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1447877085163-3cce903855cd"
+  },
+  "neuschwanstein-castle": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1449452198679-05c7fd30f416.jpg",
+   "blob": "74a1464d7f75ecc9ee8d636ec392a0945a9efc5e",
+   "original_size": [
+    4496,
+    3000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1449452198679-05c7fd30f416"
+  },
+  "cube-houses": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1457685373807-8c4d8be4c560.jpg",
+   "blob": "415ab295aeb264cbb8d0fcfc97ad4d6792e719cb",
+   "original_size": [
+    3998,
+    3002
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1457685373807-8c4d8be4c560"
+  },
+  "boathouse": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1464695110811-dcf3903dc2f4.jpg",
+   "blob": "5a1607d796cf38e653594a5819c1ccefc7430244",
+   "original_size": [
+    5047,
+    2839
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1464695110811-dcf3903dc2f4"
+  },
+  "warehouse-canal": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1473615695634-d284ec918736.jpg",
+   "blob": "fa80f7705df26e6a9aac397c89cfeaf0860d0bb6",
+   "original_size": [
+    4920,
+    3075
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1473615695634-d284ec918736"
+  },
+  "cathedral-at-night": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477525105990-60a9f6610642.jpg",
+   "blob": "bbd8b8514d6b37e9bd9c008de3006c0cce1aa4d8",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477525105990-60a9f6610642"
+  },
+  "old-balconies": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476785046483-fbc6273ad272.jpg",
+   "blob": "e0c2d4c64eb2327e15c5f1b87fd2f2246e89411d",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476785046483-fbc6273ad272"
+  },
+  "brick-alley": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1422157245273-e08b638b4b00.jpg",
+   "blob": "d484d7f06f7fd6cdcfc97048d09c75e64641e4e7",
+   "original_size": [
+    3264,
+    2448
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1422157245273-e08b638b4b00"
+  },
+  "machu-picchu": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476846097969-46bc4cd7da07.jpg",
+   "blob": "a6786527857b5769f14c3a416ca51591bfe73656",
+   "original_size": [
+    3525,
+    2200
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476846097969-46bc4cd7da07"
+  },
+  "old-bridge-at-night": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477118193763-55fdb9b3c592.jpg",
+   "blob": "b39da71515a92c2497405fe9d276263ddeb190d0",
+   "original_size": [
+    2304,
+    1536
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477118193763-55fdb9b3c592"
+  },
+  "weathered-facade": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1453106037972-08fbfe790762.jpg",
+   "blob": "d9722ffbd58b91012a95061e100b897583d73a38",
+   "original_size": [
+    3079,
+    1733
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1453106037972-08fbfe790762"
+  },
+  "ornate-ceiling": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1461681398924-4a877d1ff87d.jpg",
+   "blob": "710d633ca1f42b27ad6e78e7148d5649c9f96b00",
+   "original_size": [
+    4000,
+    2806
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1461681398924-4a877d1ff87d"
+  },
+  "old-archive-hall": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470764074407-a4e9f30ed26f.jpg",
+   "blob": "aae56f80171c7f9b33da35db3a72525de487b32e",
+   "original_size": [
+    4154,
+    2769
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470764074407-a4e9f30ed26f"
+  },
+  "gothic-vault": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1471624257787-362e0c864ab2.jpg",
+   "blob": "b2458c1ae2896bb9b2143be3495932bc546c7033",
+   "original_size": [
+    4096,
+    2731
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1471624257787-362e0c864ab2"
+  },
+  "casa-mil-courtyard": {
+   "from": "budgie",
+   "path": "backgrounds/casa-mila.jpg",
+   "blob": "ca3eecb3efc7354c69edb701c30ce644768ed041",
+   "original_size": [
+    3840,
+    2560
+   ],
+   "licence": "CC0-1.0"
+  },
+  "colosseum": {
+   "from": "budgie",
+   "path": "backgrounds/roman-colosseum.jpg",
+   "blob": "93038c43a22d874895c4cc8854681c9e43acefea",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "lakeside-skyline": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1422393462206-207b0fbd8d6b.jpg",
+   "blob": "930b845aa90113649a0dab3fe8f797b3cfd889f1",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1422393462206-207b0fbd8d6b"
+  },
+  "cn-tower": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1437326516294-01d0da392e11.jpg",
+   "blob": "1210e3b52c0741cad14e383b94076648a9a258f3",
+   "original_size": [
+    4858,
+    3239
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1437326516294-01d0da392e11"
+  },
+  "manhattan-skyline": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1442551382982-e59a4efb3c86.jpg",
+   "blob": "61ba3e086cba3ba0382e45ab2e967cd1a6de8c40",
+   "original_size": [
+    3000,
+    2000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1442551382982-e59a4efb3c86"
+  },
+  "central-park": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1445346366695-5bf62de05412.jpg",
+   "blob": "98b67fc283eb7dd40cb7b27646f1aa8cf7f4e080",
+   "original_size": [
+    4887,
+    2759
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1445346366695-5bf62de05412"
+  },
+  "empire-state": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1448317971280-6c74e016e49c.jpg",
+   "blob": "512cd4dd349c2cbe4a1105c15654d95a2720b8c0",
+   "original_size": [
+    3566,
+    6240
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1448317971280-6c74e016e49c"
+  },
+  "night-windows": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1453230806017-56d81464b6c5.jpg",
+   "blob": "a48111fc4feb10100b8755ae5b1739e0c19d4d78",
+   "original_size": [
+    3000,
+    2000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1453230806017-56d81464b6c5"
+  },
+  "flatiron-building": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1466837838619-c8f5b8f0c166.jpg",
+   "blob": "79d0ea185a30180716e626264f5979d3f4d89e83",
+   "original_size": [
+    5125,
+    3417
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1466837838619-c8f5b8f0c166"
+  },
+  "stained-glass-dome": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1467071114456-dddb1d7b4842.jpg",
+   "blob": "cace711248f7bb4257b85699bc9ae2b3c102565e",
+   "original_size": [
+    3456,
+    2304
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1467071114456-dddb1d7b4842"
+  },
+  "golden-gate-from-above": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1467348733814-f93fc480bec6.jpg",
+   "blob": "0ac4e9c8b4e6e3e6fdab31cd7a58cf754a280cca",
+   "original_size": [
+    3070,
+    1975
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1467348733814-f93fc480bec6"
+  },
+  "brooklyn-bridge": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1467521335787-2f0fc0f0e9a0.jpg",
+   "blob": "1408066ec5280b3054e0dd84b14d759c090083c0",
+   "original_size": [
+    5184,
+    3071
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1467521335787-2f0fc0f0e9a0"
+  },
+  "tower-in-the-fog": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470217957101-da7150b9b681.jpg",
+   "blob": "517d62b633dcb97736ba9dce4d60ad323d277315",
+   "original_size": [
+    3264,
+    2448
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470217957101-da7150b9b681"
+  },
+  "night-crossing": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470921269614-2937493e6a2c.jpg",
+   "blob": "dfd8d6f615fd367a46f7facf95288dca32b6ef14",
+   "original_size": [
+    6016,
+    4016
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470921269614-2937493e6a2c"
+  },
+  "tower-block": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1471347334704-25603ca7d537.jpg",
+   "blob": "51b681fa50d3a4626229fda222c6088842423719",
+   "original_size": [
+    7750,
+    5169
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1471347334704-25603ca7d537"
+  },
+  "blue-hour": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1474679294639-dc85e32f2ef0.jpg",
+   "blob": "be106740f2ccbe4b32e9462de9abd98cb20e3187",
+   "original_size": [
+    3626,
+    3626
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1474679294639-dc85e32f2ef0"
+  },
+  "lightning-storm": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477268992290-21580a760653.jpg",
+   "blob": "dcdf757c71210df23d4d0a4efdfe8ac85db37e7e",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477268992290-21580a760653"
+  },
+  "orange-skyline": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477936821694-ec4233a9a1a0.jpg",
+   "blob": "5447f09af8b1f6d9ee2775d01a73945af15e014c",
+   "original_size": [
+    7073,
+    4912
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477936821694-ec4233a9a1a0"
+  },
+  "rail-yard-sunset": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1434871619871-1f315a50efba.jpg",
+   "blob": "94d5136ce90200e3b66f7ed6ef683a95d642526e",
+   "original_size": [
+    4621,
+    3070
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1434871619871-1f315a50efba"
+  },
+  "bridge-tower-in-fog": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1470236108104-dc405c748d0f.jpg",
+   "blob": "454641e89dce602b04511f45873d999f3bb3cf5a",
+   "original_size": [
+    2500,
+    1667
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1470236108104-dc405c748d0f"
+  },
+  "bridge-cables": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1430353602645-76d3731b8eeb.jpg",
+   "blob": "680d9d98b8663d339bed65b98197c1c0d81536dd",
+   "original_size": [
+    5401,
+    3601
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1430353602645-76d3731b8eeb"
+  },
+  "golden-towers": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1431576901776-e539bd916ba2.jpg",
+   "blob": "7405c29e0b4a234a79f89e7e161178ba2909ca93",
+   "original_size": [
+    5657,
+    3771
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1431576901776-e539bd916ba2"
+  },
+  "timber-tower": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1438893761775-f1db119d27b2.jpg",
+   "blob": "4d17dfda3c5c9022eff1d0355bc1c1e308fe0d75",
+   "original_size": [
+    4835,
+    3223
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1438893761775-f1db119d27b2"
+  },
+  "escalator-hall": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1453282716202-de94e528067c.jpg",
+   "blob": "e4169c8034f069ab23197ff2e19ea8801bd0dbc9",
+   "original_size": [
+    2048,
+    1365
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1453282716202-de94e528067c"
+  },
+  "white-balconies": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1453498798285-d5a1be7fab6e.jpg",
+   "blob": "f4d7ac3c25212e6bf3ad7d7abad48260ebfc6c28",
+   "original_size": [
+    6016,
+    4016
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1453498798285-d5a1be7fab6e"
+  },
+  "orange-facade": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1461176081794-1d14e06aed41.jpg",
+   "blob": "4bd9b399d86a0afbee8ed48ad7a527bbb2530d7c",
+   "original_size": [
+    4928,
+    3264
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1461176081794-1d14e06aed41"
+  },
+  "apartment-grid": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1461409971633-aa0e46732112.jpg",
+   "blob": "4265f518c62d5ac1b4e3b57a469f6f26ac770158",
+   "original_size": [
+    3692,
+    2462
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1461409971633-aa0e46732112"
+  },
+  "art-deco-tower": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1462774603919-1d8087e62cad.jpg",
+   "blob": "3133b5d7e2b402560f1b6e1185eecc19c53c34de",
+   "original_size": [
+    4800,
+    3200
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1462774603919-1d8087e62cad"
+  },
+  "yellow-chevrons": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1464245254346-067e4f8baaf2.jpg",
+   "blob": "a447818f6e75ed9f47d1b116222a52bfbf5f3c59",
+   "original_size": [
+    5472,
+    3078
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1464245254346-067e4f8baaf2"
+  },
+  "court-and-tower": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465424365847-61f79d8b6435.jpg",
+   "blob": "a37c83cb5bbda3c8eef82a3b594fb6cc713b535d",
+   "original_size": [
+    3749,
+    5623
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465424365847-61f79d8b6435"
+  },
+  "tunnel-stairs": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477075566660-2cdda96f2a6c.jpg",
+   "blob": "73af9e72aff9e32ceec6c8e6d40f81a533efe447",
+   "original_size": [
+    3072,
+    4608
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477075566660-2cdda96f2a6c"
+  },
+  "city-sunset": {
+   "from": "budgie",
+   "path": "backgrounds/beacon-street-sunset.jpg",
+   "blob": "b3d34082e830bbd5abb9eace4dd7b14c28468505",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "lit-trestle-bridge": {
+   "from": "budgie",
+   "path": "backgrounds/high-trestle-trail.jpg",
+   "blob": "2d1c3ddb3cac78716fd413bbede3d34b74297cc3",
+   "original_size": [
+    3841,
+    2560
+   ],
+   "licence": "CC0-1.0"
+  },
+  "tower-through-the-arch": {
+   "from": "budgie",
+   "path": "backgrounds/piazza-gae-aulenti.jpg",
+   "blob": "06516c6eb65240d4d429cc6606a34544699efc76",
+   "original_size": [
+    3840,
+    2560
+   ],
+   "licence": "CC0-1.0"
+  },
+  "singapore-at-dusk": {
+   "from": "budgie",
+   "path": "backgrounds/singaporean-cityscape.jpg",
+   "blob": "13f305727ea3d261cd29891fad8ec4b58ebe9ad2",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "peony-bouquet": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1452827073306-6e6e661baf57.jpg",
+   "blob": "680bdbcba77700f1ee7ae1d85efee0fc8503923c",
+   "original_size": [
+    4608,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1452827073306-6e6e661baf57"
+  },
+  "agave": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1459664018906-085c36f472af.jpg",
+   "blob": "420613c97e2b167f155eb1e09b7054ba745d688a",
+   "original_size": [
+    3000,
+    2000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1459664018906-085c36f472af"
+  },
+  "succulent-rosette": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1460499593944-39e14f96a8c6.jpg",
+   "blob": "4a654773b4cfc2e4054c1d1636ef2ee67804c7fd",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1460499593944-39e14f96a8c6"
+  },
+  "cherry-blossom": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1462524500090-89443873e2b4.jpg",
+   "blob": "dea7e3e87420c67260522ee7f4c140c3e9b69535",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1462524500090-89443873e2b4"
+  },
+  "red-peony": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1462733441571-9312d0b53818.jpg",
+   "blob": "ff91cb46cd79d7baf61e2dfe1b0a7da20fcbe9f0",
+   "original_size": [
+    4272,
+    2848
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1462733441571-9312d0b53818"
+  },
+  "white-rose": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465628976988-fe43bda15798.jpg",
+   "blob": "85a4c834ef6414950c1d29ee4166effb3ca42319",
+   "original_size": [
+    5456,
+    3632
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465628976988-fe43bda15798"
+  },
+  "yellow-tulip": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1468852747768-9d51ceb4422d.jpg",
+   "blob": "c9e024298c010d337503f3abcdaac6711895acdd",
+   "original_size": [
+    6711,
+    4450
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1468852747768-9d51ceb4422d"
+  },
+  "frangipani": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1471705301355-ec78367a7b07.jpg",
+   "blob": "83c3e6d3839484a622746990b5e097d4190b736d",
+   "original_size": [
+    4608,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1471705301355-ec78367a7b07"
+  },
+  "golden-maple": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476979888009-540f644f5f56.jpg",
+   "blob": "271cbe6bfb8dfb6e17804d5e36fdc332e97e83e9",
+   "original_size": [
+    3596,
+    2393
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476979888009-540f644f5f56"
+  },
+  "yellow-daisy": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477092881686-6e1eec0878d5.jpg",
+   "blob": "67bd16161c311431346d1d56852b802d8f0bf57c",
+   "original_size": [
+    4551,
+    2932
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477092881686-6e1eec0878d5"
+  },
+  "white-poppy": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477093640418-ce9ca6cb4c9f.jpg",
+   "blob": "3e90e4c55edc68b47d7253dd1c1511ce65304880",
+   "original_size": [
+    4704,
+    2574
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477093640418-ce9ca6cb4c9f"
+  },
+  "dewy-bloom": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477131730759-a6e6b7828820.jpg",
+   "blob": "9e9b239f81248d63796345564be271c6c5512710",
+   "original_size": [
+    4824,
+    3208
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477131730759-a6e6b7828820"
+  },
+  "daisies": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477258320422-d4c9e208e042.jpg",
+   "blob": "146c3a471b7f9b72d6e10819ec3abe5f7ec13bff",
+   "original_size": [
+    4175,
+    3264
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477258320422-d4c9e208e042"
+  },
+  "fern-fronds": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477344052073-6f269aca2353.jpg",
+   "blob": "d7e0a48a0856988a0980ef9fd770c12b5a531f23",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477344052073-6f269aca2353"
+  },
+  "leaf-garland": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477414348463-c0eb7f1359b6.jpg",
+   "blob": "3d4093b78ae15cc053baa96ed1e406ca6d17f054",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477414348463-c0eb7f1359b6"
+  },
+  "ornamental-cabbage": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477434779629-a454c123dcd3.jpg",
+   "blob": "a6d3b307895d70ac1a249055f07bb7d377685046",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477434779629-a454c123dcd3"
+  },
+  "cactus": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477435182010-690d2c33ffb5.jpg",
+   "blob": "a15b04fcc550dd037cf8e41e9c7f2021afe80f2a",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477435182010-690d2c33ffb5"
+  },
+  "yellow-bouquet": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477507551522-19b9960f0df0.jpg",
+   "blob": "17c5d0657e6a7ec18a046ec3a707770dd05add83",
+   "original_size": [
+    3000,
+    1987
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477507551522-19b9960f0df0"
+  },
+  "rubber-plant": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477554193778-9562c28588c0.jpg",
+   "blob": "9d1ec61c792db9841f8cd913babe2d7e1fa334f3",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477554193778-9562c28588c0"
+  },
+  "golden-grass": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477558716721-e28322f187c6.jpg",
+   "blob": "c79d756934a8d197d8dc50c5ae9c9ce87e5f13b8",
+   "original_size": [
+    6016,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477558716721-e28322f187c6"
+  },
+  "blue-blossoms": {
+   "from": "budgie",
+   "path": "backgrounds/blue-periwinkle.jpg",
+   "blob": "a22195a5dd5e8fda0b021a4b8285c812d4c375bb",
+   "original_size": [
+    3840,
+    2560
+   ],
+   "licence": "CC0-1.0"
+  },
+  "fallen-maple-leaf": {
+   "from": "kde",
+   "path": "FallenLeaf/contents/images/2560x1600.jpg",
+   "blob": "4c147cfa451012e215281a372158daad96bbad42",
+   "original_size": [
+    2560,
+    1600
+   ],
+   "licence": "LGPL-3.0",
+   "licence_as_stated": "LGPLv3",
+   "author": "Martin Klapetek",
+   "title": "Fallen Leaf",
+   "licence_source": "FallenLeaf/metadata.json"
+  },
+  "one-stands-out": {
+   "from": "kde",
+   "path": "OneStandsOut/contents/images/2560x1600.jpg",
+   "blob": "c0179f107ef80c497498efc92302df58ec1dc3e9",
+   "original_size": [
+    2560,
+    1600
+   ],
+   "licence": "LGPL-3.0",
+   "licence_as_stated": "LGPLv3",
+   "author": "Risto Saukonpää",
+   "title": "One Stands Out",
+   "licence_source": "OneStandsOut/metadata.json"
+  },
+  "pineapple-pool": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1451479456262-b94f205059be.jpg",
+   "blob": "5f88fb446242fcab2c8904f47e466028ba9844cb",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1451479456262-b94f205059be"
+  },
+  "strawberries": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1460400355256-e87506dcec4f.jpg",
+   "blob": "5e3f605deb445261771f8d7e55ba8f15a145bbb5",
+   "original_size": [
+    6858,
+    4574
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1460400355256-e87506dcec4f"
+  },
+  "blueberries": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1460400408855-36abd76648b9.jpg",
+   "blob": "7c4bf668eaeb61148172b0c0b51f5426c5a20d6e",
+   "original_size": [
+    7952,
+    5304
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1460400408855-36abd76648b9"
+  },
+  "limes": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1463123081488-789f998ac9c4.jpg",
+   "blob": "f6145af6d3f314e51695e6aca949ef23b5208409",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1463123081488-789f998ac9c4"
+  },
+  "apricots": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1473439891350-82f82b022d6d.jpg",
+   "blob": "439b14e4455b264f34bc1f9b4e2f951d6599feda",
+   "original_size": [
+    3968,
+    2232
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1473439891350-82f82b022d6d"
+  },
+  "pea-pod": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477506252414-b2954dbdacf3.jpg",
+   "blob": "cdd885a89b83f6630fdabc7c7a4431ce4945592f",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477506252414-b2954dbdacf3"
+  },
+  "spice-market": {
+   "from": "budgie",
+   "path": "backgrounds/the-spices-of-life.jpg",
+   "blob": "04d2a93d218408e3ead9b048a583e121162bdab3",
+   "original_size": [
+    3840,
+    2560
+   ],
+   "licence": "CC0-1.0"
+  },
+  "city-lights-from-orbit": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1446776899648-aa78eefe8ed0.jpg",
+   "blob": "27d0f295bf3e9ff005b76faebfa5c25b63b2f7cc",
+   "original_size": [
+    4928,
+    3280
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1446776899648-aa78eefe8ed0"
+  },
+  "martian-terrain": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1451188214936-ec16af5ca155.jpg",
+   "blob": "1a110a9826be03bb69e98fce3962432ef180a6ee",
+   "original_size": [
+    2880,
+    1800
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1451188214936-ec16af5ca155"
+  },
+  "martian-crater": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1451188502541-13943edb6acb.jpg",
+   "blob": "c110e8295aa7c6044c4bebeb3ea31c298a2f2179",
+   "original_size": [
+    2880,
+    1800
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1451188502541-13943edb6acb"
+  },
+  "rocket-launch": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1457365050282-c53d772ef8b2.jpg",
+   "blob": "1794b436f446b7a24cbe1d5ae4ca49371f0e506e",
+   "original_size": [
+    3000,
+    2000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1457365050282-c53d772ef8b2"
+  },
+  "river-from-orbit": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1462726625343-6a2ab0b9f020.jpg",
+   "blob": "f5b7d585939180bb84f23693fa08018b98637b69",
+   "original_size": [
+    3606,
+    2404
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1462726625343-6a2ab0b9f020"
+  },
+  "saturn": {
+   "from": "budgie",
+   "path": "backgrounds/saturnian-profile.jpg",
+   "blob": "e34bfe96702dee1ea0a632184c0860bdcb2fa1b7",
+   "original_size": [
+    6000,
+    2500
+   ],
+   "licence": "CC0-1.0"
+  },
+  "lunar-eclipse": {
+   "from": "popos",
+   "path": "original/jake-hills-36605.jpg",
+   "blob": "cff64f342fa4f303eea7cb486e967f6ff93af9b0",
+   "original_size": [
+    5760,
+    3840
+   ],
+   "licence": "CC0-1.0",
+   "author": "Jake Hills",
+   "page": "https://unsplash.com/photos/0hgiQQEi4ic"
+  },
+  "moonrise": {
+   "from": "popos",
+   "path": "original/tim-mccartney-39907.jpg",
+   "blob": "5da4a1a4887649434ca7512b4c88005f194b5978",
+   "original_size": [
+    5538,
+    3694
+   ],
+   "licence": "CC0-1.0",
+   "author": "Tim McCartney",
+   "page": "https://unsplash.com/photos/9T-ECH-1Tj0"
+  },
+  "lunar-surface": {
+   "from": "popos",
+   "path": "original/nasa-45068.jpg",
+   "blob": "5477bb3a800ae682dc5046705531c09c18903f68",
+   "original_size": [
+    3000,
+    3000
+   ],
+   "licence": "public-domain",
+   "author": "NASA",
+   "page": "https://unsplash.com/photos/jlV2k_Fx0fc"
+  },
+  "earth-at-night": {
+   "from": "popos",
+   "path": "original/nasa-53884.jpg",
+   "blob": "15df944b2bc47ec9cf795ebdd6a369da50071592",
+   "original_size": [
+    4256,
+    2832
+   ],
+   "licence": "public-domain",
+   "author": "NASA",
+   "page": "https://unsplash.com/photos/Q1p7bh3SHj8"
+  },
+  "bubble-nebula": {
+   "from": "popos",
+   "path": "original/nasa-89125.jpg",
+   "blob": "08d99f333133fde26c32bbb40ef7c14e88315242",
+   "original_size": [
+    7857,
+    7462
+   ],
+   "licence": "public-domain",
+   "author": "NASA",
+   "page": "https://unsplash.com/photos/rTZW4f02zY8"
+  },
+  "carina-nebula": {
+   "from": "popos",
+   "path": "original/nasa-89127.jpg",
+   "blob": "b58c9eea29d55dbb92aaa2de627e798a280976bc",
+   "original_size": [
+    5200,
+    2500
+   ],
+   "licence": "public-domain",
+   "author": "NASA",
+   "page": "https://unsplash.com/photos/-hI5dX2ObAs"
+  },
+  "capsule-over-the-coast": {
+   "from": "popos",
+   "path": "original/spacex-81773.jpg",
+   "blob": "ec986f82235a9f41b4187754f1a547e2a192d0b8",
+   "original_size": [
+    3000,
+    2000
+   ],
+   "licence": "CC0-1.0",
+   "author": "SpaceX",
+   "page": "https://unsplash.com/photos/VBNb52J8Trk"
+  },
+  "log-pile": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1428353115997-aecce574f422.jpg",
+   "blob": "3873c2c106bdf4f7165f61305cbea804653e874e",
+   "original_size": [
+    2172,
+    1448
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1428353115997-aecce574f422"
+  },
+  "lattice-roof": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1457200246108-d9d4abc27953.jpg",
+   "blob": "6fc9a98856347e3de05d2014c2cae52cf4e2b304",
+   "original_size": [
+    3888,
+    2592
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1457200246108-d9d4abc27953"
+  },
+  "wall-of-pages": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1457369804613-52c61a468e7d.jpg",
+   "blob": "bf6a8a5c10043bcf11534256dce89e68781d821b",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1457369804613-52c61a468e7d"
+  },
+  "carved-ceiling": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1460917975071-bcf44881c99e.jpg",
+   "blob": "39f7157aa4ffc259508951d742f7da82655d71b0",
+   "original_size": [
+    4845,
+    3230
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1460917975071-bcf44881c99e"
+  },
+  "sparkler": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1463334535327-f9009ae62bf7.jpg",
+   "blob": "754d492c842f6146953bda98247ee77e4feff4ae",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1463334535327-f9009ae62bf7"
+  },
+  "old-dashboard": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1464740042629-b78a46b310ae.jpg",
+   "blob": "61f55f9169bba29470b136b94c0996e86c3249c2",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1464740042629-b78a46b310ae"
+  },
+  "picture-frames": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1465161191540-aac346fcbaff.jpg",
+   "blob": "15c67d64419f3345b83408f7f39f8df35e4884ec",
+   "original_size": [
+    6000,
+    4000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1465161191540-aac346fcbaff"
+  },
+  "campfire": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1468245856972-a0333f3f8293.jpg",
+   "blob": "b1815fdd65e7372fedbb7fea5346ca14101a277c",
+   "original_size": [
+    5266,
+    3511
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1468245856972-a0333f3f8293"
+  },
+  "red-seats": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1468259275383-c4f1b88d5772.jpg",
+   "blob": "7c890f1593fb9cf6b58b038325bbbe79376c4b13",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1468259275383-c4f1b88d5772"
+  },
+  "old-maps": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1473163928189-364b2c4e1135.jpg",
+   "blob": "2f97df7bc305c2d7a097376963cfb04c65fa2e85",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1473163928189-364b2c4e1135"
+  },
+  "vinyl-record": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1473646590311-c48e1bc77b44.jpg",
+   "blob": "43b4b4a1662ecd6986968cf22a1133bc9e6e6578",
+   "original_size": [
+    4272,
+    2848
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1473646590311-c48e1bc77b44"
+  },
+  "bicycle-spokes": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476894265716-216b83574f0d.jpg",
+   "blob": "cd674c23d99ef5dc795ea4c27af8ecf1e18d8887",
+   "original_size": [
+    5106,
+    3404
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476894265716-216b83574f0d"
+  },
+  "candles": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476900164809-ff19b8ae5968.jpg",
+   "blob": "c9b227e3c363ce57b1a2d0512aa23a5182ac7b48",
+   "original_size": [
+    3888,
+    2592
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476900164809-ff19b8ae5968"
+  },
+  "pebbles": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1476989142744-32553061aca5.jpg",
+   "blob": "a02085a513f0767ee55d4506477230bbbf92762e",
+   "original_size": [
+    4272,
+    2848
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1476989142744-32553061aca5"
+  },
+  "teal-boards": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477058267562-6f70f44288a9.jpg",
+   "blob": "f4b9e222f329cf66343136702d1880ee2c007843",
+   "original_size": [
+    3008,
+    2000
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477058267562-6f70f44288a9"
+  },
+  "moss-on-bark": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477420086945-b99c643e8a3d.jpg",
+   "blob": "e92805d4539df4e9cedf84f72dd4a68239367bd8",
+   "original_size": [
+    5184,
+    3456
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477420086945-b99c643e8a3d"
+  },
+  "jack-o-lanterns": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477516561410-f0b5dd8319e4.jpg",
+   "blob": "205cc23892729a18590faddd0c1d51ddb16d189b",
+   "original_size": [
+    4896,
+    2754
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477516561410-f0b5dd8319e4"
+  },
+  "little-pumpkin": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477582006898-8895c539565e.jpg",
+   "blob": "ccd3eccbd7b0360df419561adb1daeb14a9402c3",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477582006898-8895c539565e"
+  },
+  "edison-bulb": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477618003675-32a8d8bd863c.jpg",
+   "blob": "3bfc4a4d66f417351b6efb7b220f18a6e7e84590",
+   "original_size": [
+    5472,
+    3648
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477618003675-32a8d8bd863c"
+  },
+  "red-bauble": {
+   "from": "unsplash-cc0",
+   "path": "unplash.com/jpg/photo-1477728275068-39b7f46df4d2.jpg",
+   "blob": "185b0c60504c6bdd993106d7b086ad90d6c40084",
+   "original_size": [
+    4368,
+    2912
+   ],
+   "licence": "CC0-1.0",
+   "unsplash_image": "photo-1477728275068-39b7f46df4d2"
+  },
+  "colourful-cups": {
+   "from": "kde",
+   "path": "ColorfulCups/contents/images/2560x1600.jpg",
+   "blob": "e76a9d720b22adc23e99a499bea2a52e4f125e30",
+   "original_size": [
+    2560,
+    1600
+   ],
+   "licence": "LGPL-3.0",
+   "licence_as_stated": "LGPLv3",
+   "author": "Dmitri Popov",
+   "title": "Colorful Cups",
+   "licence_source": "ColorfulCups/metadata.json"
+  },
+  "bridal-procession-on-the-hardangerfjord": {
+   "from": "makccr",
+   "path": "wallpapers/art/ARTWORK-bridal-procession-on-the-hardangerfjord.jpg",
+   "blob": "aeb3502f591539420d72b172664a844e2304c191",
+   "original_size": [
+    4096,
+    2929
+   ],
+   "licence": "public-domain",
+   "author": "Adolph Tidemand and Hans Gude",
+   "year": "1848",
+   "detail": false
+  },
+  "las-meninas": {
+   "from": "makccr",
+   "path": "wallpapers/art/ARTWORK-la-miennas.jpg",
+   "blob": "de0d2f325e86e718727663c6f4524c2e1a0409c3",
+   "original_size": [
+    4096,
+    2893
+   ],
+   "licence": "public-domain",
+   "author": "Diego Velázquez",
+   "year": "1656",
+   "detail": true
+  },
+  "the-lonely-tree": {
+   "from": "makccr",
+   "path": "wallpapers/art/ARTWORK-lonely-tree.jpg",
+   "blob": "86a157b715b8c494134cff556a6b521ab545b56b",
+   "original_size": [
+    4096,
+    2560
+   ],
+   "licence": "public-domain",
+   "author": "Caspar David Friedrich",
+   "year": "1822",
+   "detail": false
+  },
+  "girl-with-a-pearl-earring": {
+   "from": "makccr",
+   "path": "wallpapers/art/ARTWORK-meisje-met-de-parel.jpg",
+   "blob": "4d51428c873f8e4403eba3127b1c008e2a37e444",
+   "original_size": [
+    4095,
+    2559
+   ],
+   "licence": "public-domain",
+   "author": "Johannes Vermeer",
+   "year": "about 1665",
+   "detail": true
+  },
+  "the-kiss": {
+   "from": "makccr",
+   "path": "wallpapers/art/ARTWORK-the-kiss.jpg",
+   "blob": "2c070b5376fdc1201290e5c3f9232bd6df31ea07",
+   "original_size": [
+    6329,
+    3956
+   ],
+   "licence": "public-domain",
+   "author": "Francesco Hayez",
+   "year": "1859",
+   "detail": true
+  },
+  "the-lady-of-shalott": {
+   "from": "makccr",
+   "path": "wallpapers/art/ARTWORK-the-lady-of-shallot-waterhouse.jpg",
+   "blob": "74f157e5dcfcff16f140a16e6623e12ad7c06aae",
+   "original_size": [
+    4096,
+    3144
+   ],
+   "licence": "public-domain",
+   "author": "John William Waterhouse",
+   "year": "1888",
+   "detail": false
+  },
+  "wanderer-above-the-sea-of-fog": {
+   "from": "makccr",
+   "path": "wallpapers/art/ARTWORK-wanderer-above-the-sea-of-fog.jpg",
+   "blob": "67e42ab6774df972664be4f6abc3778bbdcb87b1",
+   "original_size": [
+    5333,
+    3000
+   ],
+   "licence": "public-domain",
+   "author": "Caspar David Friedrich",
+   "year": "about 1818",
+   "detail": true
+  },
+  "washington-crossing-the-delaware": {
+   "from": "makccr",
+   "path": "wallpapers/art/ARTWORK-washington-crossing-the-deleware.jpg",
+   "blob": "3071d41bda490b5359f4d2a393c8835d6cee7fd2",
+   "original_size": [
+    6004,
+    3847
+   ],
+   "licence": "public-domain",
+   "author": "Emanuel Leutze",
+   "year": "1851",
+   "detail": false
+  },
+  "barge-haulers-on-the-volga": {
+   "from": "makccr",
+   "path": "wallpapers/art/Barge Haulers on the Volga.jpg",
+   "blob": "bb5d7d51068a4a0d0619578c71b967f7fc2169ff",
+   "original_size": [
+    4586,
+    2120
+   ],
+   "licence": "public-domain",
+   "author": "Ilya Repin",
+   "year": "1870–73",
+   "detail": false
+  },
+  "boyarynya-morozova": {
+   "from": "makccr",
+   "path": "wallpapers/art/Boyaryna Morozova.jpg",
+   "blob": "c9afd8a76f93791e4c9e703cb434da46db550568",
+   "original_size": [
+    4000,
+    2059
+   ],
+   "licence": "public-domain",
+   "author": "Vasily Surikov",
+   "year": "1887",
+   "detail": false
+  },
+  "bogatyrs": {
+   "from": "makccr",
+   "path": "wallpapers/art/Heros - Vasnetsov.jpg",
+   "blob": "920f31acae0657eb7303166ed86e75ce235cef9d",
+   "original_size": [
+    4000,
+    2600
+   ],
+   "licence": "public-domain",
+   "author": "Viktor Vasnetsov",
+   "year": "1898",
+   "detail": false
+  },
+  "morning-in-a-pine-forest": {
+   "from": "makccr",
+   "path": "wallpapers/art/Morning in a Pine Forest.jpg",
+   "blob": "1e0b1a890c128c131160c08e928843c961a343d0",
+   "original_size": [
+    5668,
+    3840
+   ],
+   "licence": "public-domain",
+   "author": "Ivan Shishkin and Konstantin Savitsky",
+   "year": "1889",
+   "detail": false
+  },
+  "rye": {
+   "from": "makccr",
+   "path": "wallpapers/art/Rye  - Shishskin.jpg",
+   "blob": "88e2b7527aa34418df8ce01aa92d9fb1b669ca9a",
+   "original_size": [
+    4000,
+    2254
+   ],
+   "licence": "public-domain",
+   "author": "Ivan Shishkin",
+   "year": "1878",
+   "detail": false
+  },
+  "the-flying-carpet": {
+   "from": "makccr",
+   "path": "wallpapers/art/The Flying Carpet - Vasnetsov.jpg",
+   "blob": "b5e93ec211ac1291e83209810c43e6dfa7516531",
+   "original_size": [
+    2362,
+    1300
+   ],
+   "licence": "public-domain",
+   "author": "Viktor Vasnetsov",
+   "year": "1880",
+   "detail": false
+  },
+  "the-last-supper": {
+   "from": "makccr",
+   "path": "wallpapers/art/The Last Supper.jpg",
+   "blob": "dc32e13c38317c3d8f7bd081243c110de5bf7fc0",
+   "original_size": [
+    5193,
+    2926
+   ],
+   "licence": "public-domain",
+   "author": "Leonardo da Vinci",
+   "year": "about 1495–98",
+   "detail": false
+  },
+  "breezing-up": {
+   "from": "makccr",
+   "path": "wallpapers/art/breezing-up.jpg",
+   "blob": "992dde173c3c0297daa772f5481ca3de6ad8334f",
+   "original_size": [
+    5053,
+    3175
+   ],
+   "licence": "public-domain",
+   "author": "Winslow Homer",
+   "year": "1873–76",
+   "detail": false
+  },
+  "the-gleaners": {
+   "from": "makccr",
+   "path": "wallpapers/art/the-gleaners.jpg",
+   "blob": "4c22c63ca0df7c493e08086afe437094987a8483",
+   "original_size": [
+    5354,
+    4006
+   ],
+   "licence": "public-domain",
+   "author": "Jean-François Millet",
+   "year": "1857",
+   "detail": false
+  },
+  "the-ninth-wave": {
+   "from": "makccr",
+   "path": "wallpapers/art/theNinthWave.jpg",
+   "blob": "09d30138f0d70098e78a2d493d5b94ddfa1292e4",
+   "original_size": [
+    5026,
+    2697
+   ],
+   "licence": "public-domain",
+   "author": "Ivan Aivazovsky",
+   "year": "1850",
+   "detail": false
+  },
+  "ocean-waves": {
+   "from": "budgie",
+   "path": "backgrounds/ocean-waves.jpg",
+   "blob": "caed78b956e09ab3276fe70608b49314cecac603",
+   "original_size": [
+    3840,
+    2160
+   ],
+   "licence": "CC0-1.0"
+  },
+  "green-heron": {
+   "from": "faunamap",
+   "path": "birds/butorides-virescens/large.jpg",
+   "blob": "3576bfa0ca1a68cffd64ecebfbb4edde4132bccf",
+   "original_size": [
+    1024,
+    656
+   ],
+   "licence": "CC0-1.0"
+  }
+ }
+}

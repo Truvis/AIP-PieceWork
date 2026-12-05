@@ -1,0 +1,15 @@
+# .gitignore — files git should never commit. Everything here is recreated by a command.
+
+# npm packages (only Playwright, for the tests); recreated by  npm install
+node_modules/
+# The artifact variant of the page written by build.mjs; recreated by  node build.mjs
+dist/
+# Screenshots, logs and copies written by the tests; .gitkeep keeps the empty folder in git
+test/out/*
+!test/out/.gitkeep
+# Python bytecode left by the tools
+__pycache__/
+*.pyc
+# Operating-system clutter
+.DS_Store
+Thumbs.db

@@ -1,0 +1,11 @@
+# .gitattributes — how git treats line endings and binary files in this repository.
+
+# Text files are stored with LF line endings and checked out with LF on every platform, so builds and
+# diffs are identical on Windows, macOS and Linux.
+* text=auto eol=lf
+
+# Binary files: never convert line endings and never try to diff or merge them as text.
+*.jpg binary
+*.png binary
+*.woff2 binary
+*.wav binary
