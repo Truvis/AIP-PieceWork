@@ -13,7 +13,7 @@ import { createRequire } from 'module';
 import path from 'path';
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
 const url = process.env.PIECEWORK_URL || 'http://127.0.0.1:8765/index.html', refused = process.env.EXPECT === 'refused';
-const engines = process.argv.slice(2).length ? process.argv.slice(2) : ['chromium', 'firefox', 'webkit'];
+const engines = process.argv.slice(2).length ? process.argv.slice(2) : process.env.BROWSER ? [process.env.BROWSER] : ['chromium', 'firefox', 'webkit'];
 const upload = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures/upload.png');
 let failed = 0;
 

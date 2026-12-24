@@ -1,0 +1,152 @@
+# .github/workflows/test.yml: tests every pull request, and main after every merge.
+#
+# What the jobs do is what the commands in test/README.md do; nothing here is special to GitHub, so a failure
+# can be repeated on any computer with the command shown in the failing step.
+#
+# Safety: the jobs run code from pull requests, also from strangers. So they get no secrets, a token that can
+# only read, and the pull_request trigger (never pull_request_target, which would hand them more). The only
+# action used is GitHub's own checkout, pinned to one exact commit. Everything else is installed at the versions
+# written down here and in package-lock.json.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # a "Run workflow" button on the Actions page
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request makes the older run pointless. Runs on main are left to finish.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: "true"
+
+jobs:
+  checks:
+    name: Build, pictures, geometry, sync rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        name: Get the code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: index.html is built from the sources in this commit
+        run: |
+          node build.mjs
+          git diff --exit-code --stat index.html || { echo "::error::index.html is out of date. Run  node build.mjs  and commit the result."; exit 1; }
+      - &python
+        name: Install Pillow and NumPy
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet --disable-pip-version-check pillow==13.0.0 numpy==2.5.3
+          echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+      - name: No picture twice, and the picture data is current
+        run: |
+          python3 tools/mix.py --check
+          python3 tools/credits.py --check
+      - name: Scripts can be parsed
+        run: bash -n tools/old-browsers.sh && sh -n docker/40-piecework-hosts.sh
+      - name: Cut geometry (node test/geom.test.cjs)
+        run: |
+          node test/geom.test.cjs classic organic & a=$!
+          node test/geom.test.cjs wavy square hex triangle & b=$!
+          node test/geom.test.cjs mixed & c=$!
+          wait $a && wait $b && wait $c
+      - name: Sync rules under random conditions (node test/sync-model.cjs)
+        run: |
+          node test/sync-model.cjs
+          node test/sync-model.cjs --from "$(( GITHUB_RUN_NUMBER * 100000 ))"
+
+  chromium:
+    name: Chromium (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: settings, suites: smoke settings-migrate matrix }
+          - { name: pictures and music, suites: gallery photos free music-live }
+          - { name: playing, suites: e2e trays mix kids mobile }
+          - { name: saving, suites: offline sessions sync cloud standalone }
+    steps:
+      - *checkout
+      - *python
+      - name: Install the browser
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Run the suites
+        run: node test/run-all.mjs ${{ matrix.suites }}
+
+  browsers:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - *checkout
+      - *python
+      - name: Install the browser
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run what works in every browser
+        run: node test/run-all.mjs browsers mix sessions sync standalone
+        env:
+          BROWSER: ${{ matrix.browser }}
+
+  oldest:
+    # The minimum versions promised in docs/BROWSERS.md.
+    name: Oldest ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: Chrome (88), engine: chromium, release: 1.6.2 }
+          - { browser: Firefox (98), engine: firefox, release: 1.21.1 }
+          - { browser: Safari engine (15.4), engine: webkit, release: 1.18.1 }
+    steps:
+      - *checkout
+      - name: Play the game in it (tools/old-browsers.sh)
+        run: |
+          node test/serve.mjs &
+          tools/old-browsers.sh "$RELEASE"
+        env:
+          ENGINES: ${{ matrix.engine }}
+          RELEASE: ${{ matrix.release }}
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - name: Install the browser
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Build the container, run it and test it
+        run: npm run test:docker
+
+  all:
+    # One result for everything. To let nothing be merged that fails, require this one in
+    # Settings, Branches (or Rules).
+    name: All tests
+    if: always()
+    needs: [checks, chromium, browsers, oldest, docker]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Did everything pass?
+        run: |
+          echo "$RESULTS"
+          ! echo "$RESULTS" | grep -Eq 'failure|cancelled|skipped'
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

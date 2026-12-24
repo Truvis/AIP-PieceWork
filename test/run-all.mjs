@@ -3,6 +3,8 @@
 // Usage:   node test/run-all.mjs                 build, then run all suites
 //          node test/run-all.mjs photos e2e      run only the named suites
 //          node test/run-all.mjs --no-build      skip the build step
+//          BROWSER=webkit node test/run-all.mjs browsers sync sessions mix standalone
+//                                                in another browser (only these suites can do that)
 //
 // Environment:
 //   CHROME_PATH    use this browser binary instead of Playwright's own Chromium
@@ -35,7 +37,7 @@ const SUITES = [
   { name: 'trays', file: 'test/trays.mjs', limit: 180 },                   // putting pieces aside
   { name: 'sessions', file: 'test/sessions.mjs', limit: 180 },             // many puzzles, two tabs, backup
   { name: 'sync-model', file: 'test/sync-model.cjs', limit: 120, browser: false }, // the sync rules under random conditions
-  { name: 'sync', file: 'test/sync.mjs', limit: 180 },                     // devices sharing puzzles through a server
+  { name: 'sync', file: 'test/sync.mjs', limit: 300 },                     // devices sharing puzzles through a server
   { name: 'kids', file: 'test/kids.mjs', limit: 180 },                     // first visit and Kids mode
   { name: 'standalone', file: 'test/standalone.mjs', limit: 180 },         // the single file, from disk (needs Pillow)
   { name: 'free', file: 'test/free.mjs', limit: 300 },                     // free rotation, frameless
@@ -43,13 +45,15 @@ const SUITES = [
   { name: 'mobile', file: 'test/mobile.mjs', limit: 300 },                 // phone layout and touch
   { name: 'music-live', file: 'test/music-live.mjs', limit: 300 },         // every music style is audible
   { name: 'matrix', file: 'test/matrix.mjs', limit: 900 },                 // every setting, by clicks and keys
+  // Runs only when it is named, because it needs Firefox and WebKit too (or BROWSER to choose one).
+  { name: 'browsers', file: 'test/browsers.mjs', limit: 400, extra: true }, // the playthrough for every browser
 ];
 
 const args = process.argv.slice(2);
 const only = args.filter(a => !a.startsWith('--'));
 const unknown = only.filter(n => !SUITES.some(s => s.name === n));
 if (unknown.length) { console.error('unknown suite(s):', unknown.join(', '), '\nknown:', SUITES.map(s => s.name).join(', ')); process.exit(2); }
-const run = only.length ? SUITES.filter(s => only.includes(s.name)) : SUITES;
+const run = SUITES.filter(s => (only.length ? only.includes(s.name) : !s.extra));
 
 /** Run a command, send its output to a log file, resolve with { code, ms } (code null = timed out). */
 function exec(cmd, cmdArgs, logFile, limitSec) {
@@ -108,6 +112,11 @@ for (const s of run) {
   const status = r.code === 0 ? 'PASS' : r.code === null ? 'TIMEOUT' : 'FAIL';
   results.push({ ...s, status });
   console.log(`${status.padEnd(7)} ${s.name.padEnd(17)} ${(r.ms / 1000).toFixed(0).padStart(4)}s  ${tally}${status === 'PASS' ? '' : `  → test/out/${s.name}.log`}`);
+  // On a build server nobody can open that file, so say here what went wrong.
+  if (status !== 'PASS' && process.env.CI) {
+    const lines = text.split('\n'), bad = lines.filter(l => /^\s*FAIL/.test(l));
+    console.log([...bad, '--- end of the log:', ...lines.slice(-25)].map(l => '    ' + l.slice(0, 600)).join('\n'));
+  }
 }
 
 // 5. Clean up and report.
