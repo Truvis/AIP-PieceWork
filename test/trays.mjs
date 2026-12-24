@@ -128,9 +128,13 @@ async function phone() {
   const q = await piece(page, pid[0]);
   check('a finger across the strip lifts the piece and drops it in its place', q.tray === 0 && q.home, JSON.stringify(q));
   await page.waitForTimeout(200);
-  const n0 = await page.evaluate(() => window.__piecework.Game.pz.singles().length), t = await (await page.$('.tp')).boundingBox();
-  await page.tap('.tp >> nth=1'); await page.waitForTimeout(300);
-  check('a tap puts a piece on the table', await page.evaluate(() => window.__piecework.Game.pz.singles().length) === n0 + 1, !!t);
+  // On something that still glides from a swipe, a tap only stops it: the browser sends no click then, on any page.
+  // How long it glides depends on the computer. So tap until a click has come, and expect that one to work.
+  const n0 = await page.evaluate(() => { window.__clicks = 0; document.getElementById('trayList').addEventListener('click', () => { window.__clicks++; }, true); return window.__piecework.Game.pz.singles().length; });
+  let clicks = 0, taps = 0;
+  for (; taps < 6 && !clicks; taps++) { await page.tap('.tp >> nth=1'); await page.waitForTimeout(400); clicks = await page.evaluate(() => window.__clicks); }
+  const n1 = await page.evaluate(() => window.__piecework.Game.pz.singles().length);
+  check('a tap puts a piece on the table', clicks === 1 && n1 === n0 + 1, `${taps} tap(s), ${clicks} click, ${n1 - n0} piece`);
 }
 await Promise.all([desktop(), more(), phone()]);
 await end();
