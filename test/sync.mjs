@@ -14,7 +14,8 @@ import { makeSuite, ready, recId, start } from './helpers.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT);
 // The stand-in: serves the repository with the page marked as in the image, and answers /sync/ like nginx.
-const store = new Map(), stray = [];
+const store = new Map(), stray = [], writes = []; // writes = [path, content] of every save, in order
+let hold = null; // set by a test that wants to decide when a save arrives: (path, go) => …
 function serve() {
   const srv = http.createServer((q, r) => {
     const p = decodeURIComponent(q.url.split('?')[0]);
@@ -22,7 +23,12 @@ function serve() {
       if (q.headers['x-piecework'] !== '1') { r.writeHead(403).end(); return; }
       if (p === '/sync/puzzles/') { r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify([...store.keys()].filter(k => k.startsWith('/sync/puzzles/')).map(k => ({ name: k.slice(14), type: 'file' })))); return; }
       if (!/^\/sync\/(puzzles\/s_[a-z0-9]{4,40}\.\d{1,9}\.[a-z0-9]{6,12}\.[a-z0-9]{1,12}\.(json|gone)|pictures\/img_[a-z0-9_]{4,60})$/.test(p)) { stray.push(p); r.writeHead(404).end(); return; }
-      if (q.method === 'PUT') { const b = []; q.on('data', c => b.push(c)); q.on('end', () => { if (store.has(p)) stray.push('overwritten: ' + p); store.set(p, Buffer.concat(b)); r.writeHead(201).end(); }); return; }
+      if (q.method === 'PUT') {
+        const b = []; q.on('data', c => b.push(c));
+        // The same content once more is fine: devices that split off a copy at the same moment write the same file.
+        const go = () => { const body = Buffer.concat(b); if (store.has(p) && !store.get(p).equals(body)) stray.push('overwritten: ' + p); writes.push([p, body]); store.set(p, body); r.writeHead(201).end(); };
+        q.on('end', () => (hold ? hold(p, go) : go())); return;
+      }
       if (!store.has(p)) { r.writeHead(404).end(); return; }
       if (q.method === 'DELETE') { store.delete(p); r.writeHead(204).end(); return; }
       r.writeHead(200).end(store.get(p)); return;
@@ -48,6 +54,12 @@ const openRec = async (page, id) => { const prev = await recId(page); await G(pa
 // The files the server has for one puzzle (through a page, so it works with the container too).
 const files = (page, id) => G(page, id => window.__piecework.Sync.list().then(m => (m.get(id) ? m.get(id).files.map(f => f.name) : [])), id);
 
+// From here on these devices talk to the server only when told to. The game also does so by itself, a few seconds
+// after a move, and on a slow computer that can get in between two steps of a test.
+const byHand = async (...pages) => { for (const p of pages) { await G(p, () => { const S = window.__piecework.Sync; clearTimeout(S.timer); S.soon = () => {}; S.byHand = S.round; S.round = () => Promise.resolve(true); }); p.round = () => G(p, () => window.__piecework.Sync.byHand()); } };
+// What a page does when it is closed: send its state off without looking. Resolves when it has arrived.
+const blind = page => G(page, () => { const S = window.__piecework.Sync; S.last(); return S.sending; });
+
 async function handOver() {
   const { page: pc } = await device(), { page: tab } = await device({ viewport: { width: 1024, height: 768 } });
   // (a container may hold puzzles from before)
@@ -72,12 +84,14 @@ async function handOver() {
 }
 async function together() {
   // Both devices play the same puzzle at once, unaware of each other.
-  const { page: a } = await device(), { page: b } = await device();
+  const { page: a } = await device(), { page: b } = await device(); await byHand(a, b);
+  // (only this part's own puzzles: the other parts put theirs on the same server meanwhile)
+  const jewels = async p => (await all(p)).filter(r => /^Jewel Box/.test(r.name)).map(r => r.id).sort();
   await start(a, { id: 'glass-4', seed: 9 }); await play(a, 3); await a.round(); const id = await recId(a);
   await b.round(); await openRec(b, id);
   await play(a, 4); await play(b, 9); const na = await placed(a), nb = await placed(b);
   await Promise.all([a.round(), b.round()]); for (let i = 0; i < 3; i++) { await a.round(); await b.round(); }
-  const la = (await all(a)).map(r => r.id).sort(), lb = (await all(b)).map(r => r.id).sort();
+  const la = await jewels(a), lb = await jewels(b);
   const mine = await G(a, base => window.__piecework.Store.list().filter(r => r.name.replace(/ \(\d+\)$/, '') === base).map(r => ({ name: r.name, id: r.id, n: r.state.g.length })), await G(a, id => window.__piecework.Store.index.get(id).name.replace(/ \(\d+\)$/, ''), id));
   check('two devices at once: both versions are kept, as two puzzles', mine.length === 2 && new Set(mine.map(m => m.n)).size === 2, JSON.stringify(mine));
   check('nobody loses a piece', [na, nb].every(n => mine.some(m => 24 - m.n + 1 === n || Math.abs(24 - m.n + 1 - n) <= 1)) && await placed(a) === na && await placed(b) === nb, `${na} and ${nb}; on the tables ${await placed(a)} and ${await placed(b)}`);
@@ -88,21 +102,44 @@ async function together() {
   // (watched on the wire: by the time one could look, a round may have sorted it out already)
   const from = await G(a, () => window.__piecework.Game.rec.sync.base.split('.')[1]), sent = new Set();
   for (const p of [a, b]) p.on('request', r => { if (r.method() === 'PUT' && r.url().includes(`/${same}.`) && r.url().endsWith(`.${from}.json`)) sent.add(r.url()); });
-  await G(a, () => window.__piecework.Sync.last()); await G(b, () => window.__piecework.Sync.last()); await a.waitForTimeout(400);
-  const { page: c } = await device(); await c.round(); await c.round(); await Promise.all([a.round(), b.round()]); await a.round(); await b.round(); await a.round(); await b.round();
-  const lists = await Promise.all([a, b, c].map(async p => JSON.stringify((await all(p)).map(r => r.id).sort())));
+  await blind(a); await blind(b);
+  const { page: c } = await device(); await byHand(c); await c.round(); await c.round(); await Promise.all([a.round(), b.round()]); await a.round(); await b.round(); await a.round(); await b.round();
+  const lists = await Promise.all([a, b, c].map(async p => JSON.stringify(await jewels(p))));
   check('two saves sent blindly at closing time end the same way', sent.size === 2 && new Set(lists).size === 1 && await placed(a) === pa && await placed(b) === pb && await recId(a) !== await recId(b), `${sent.size} sent from the same version; tables ${await placed(a)}/${pa}, ${await placed(b)}/${pb}`);
   // The device that lost had even moved on before it heard of it.
   await openRec(b, await recId(a)); await b.round(); await a.round();
-  const count = async p => (await all(p)).filter(r => /^Jewel Box/.test(r.name)).length, had = await count(a);
-  await play(a, 1); await play(b, 1); await G(a, () => window.__piecework.Sync.last()); await G(b, () => window.__piecework.Sync.last()); await a.waitForTimeout(400);
+  const count = async p => (await jewels(p)).length, had = await count(a);
+  await play(a, 1); await play(b, 1); await blind(a); await blind(b);
   await c.round(); await c.round(); await play(a, 1); await play(b, 2); const qa = await placed(a), qb = await placed(b);
   for (let i = 0; i < 3; i++) { await a.round(); await b.round(); } await c.round();
   check('also when both had already played on: tables stay, and one clash makes one copy', await placed(a) === qa && await placed(b) === qb && await count(a) === had + 1 && await count(b) === had + 1 && await count(c) === had + 1, `tables ${await placed(a)}/${qa}, ${await placed(b)}/${qb}; ${had} then ${await count(c)} puzzles`);
   // Only looking around is no progress and makes no copy.
-  const before = (await all(a)).length, ia = await recId(a); await openRec(b, ia); await b.round();
+  const before = await count(a), ia = await recId(a); await openRec(b, ia); await b.round();
   await play(a, 1); await a.round(); await G(b, async () => { const w = window.__piecework; w.Game.dirty = true; w.Game.userActed(); await w.Game.save(); }); await b.round(); await a.round();
-  check('panning about while another device plays makes no copy', (await all(a)).length === before && await placed(b) === await placed(a));
+  check('panning about while another device plays makes no copy', await count(a) === before && await placed(b) === await placed(a));
+}
+async function sameMoment() {
+  // Two devices find the same clash at the same moment and both split off the losing version: their saves are
+  // held back here until both have arrived. (Needs the stand-in server.)
+  if (real) return;
+  const { page: a } = await device(), { page: b } = await device();
+  await start(a, { id: 'mandala-3' }); const id = await recId(a), name = (await all(a)).find(r => r.id === id).name;
+  await play(a, 4); await a.round(); await b.round(); await openRec(b, id); await b.round();
+  await byHand(a, b); await a.round(); await b.round();
+  // The versions made from the one both have now, by their tags; and whether a save is one of them split off.
+  const base = await G(a, () => window.__piecework.Game.rec.sync.base.split('.')[1]), tagOf = p => p.split('.')[2];
+  const rivals = () => [...store.keys()].filter(k => k.includes(`/${id}.`) && k.endsWith(`.${base}.json`)).map(tagOf);
+  const split = p => p.endsWith(`.1.${tagOf(p)}.0.json`) && rivals().includes(tagOf(p));
+  const waiting = [], free = () => waiting.splice(0).forEach(go => go()), from = writes.length;
+  hold = (p, go) => { if (!split(p)) { go(); return; } waiting.push(go); if (waiting.length > 1) free(); else setTimeout(free, 6000); };
+  await play(a, 2); await play(b, 3); const pa = await placed(a), pb = await placed(b);
+  await blind(a); await blind(b); const tags = rivals();
+  await Promise.all([a.round(), b.round()]); hold = null; free();
+  const same = writes.slice(from).filter(([p]) => p.endsWith('.0.json') && tags.includes(tagOf(p)));
+  check('two devices that split off a copy at the same moment write the same file with the same content', tags.length === 2 && same.length > 1 && same.every(w => w[0] === same[0][0] && w[1].equals(same[0][1])), `${tags.length} rivals, ${same.length} saves, ${new Set(same.map(w => w[0])).size} name, ${new Set(same.map(w => String(w[1]))).size} content`);
+  for (let i = 0; i < 2; i++) { await a.round(); await b.round(); }
+  const mine = async p => (await all(p)).filter(r => r.name.startsWith(name)).map(r => r.name).sort().join(', ');
+  check('which makes one copy, and both tables stay as they were', await mine(a) === `${name}, ${name} (2)` && await mine(b) === await mine(a) && await placed(a) === pa && await placed(b) === pb, `${await mine(a)}; tables ${await placed(a)}/${pa}, ${await placed(b)}/${pb}`);
 }
 async function removal() {
   const { page: a } = await device(), { page: b } = await device();
@@ -202,7 +239,9 @@ async function without() {
   await ctx.route('**/sync/**', r => r.abort()); await page.reload(); await ready(page); await play(page, 2); await page.waitForTimeout(3500);
   check('a copy without a server never looks for one', !asked.length && await G(page, () => window.__piecework.Sync.base === null && /Saved in this browser/.test(window.__piecework.Store.describe().text)));
 }
-await Promise.all([handOver(), together(), removal(), offline()]);
-await Promise.all([pictures(), hostile(), newcomer(), kids(), without()]);
-if (here) { check('no saved file was ever replaced by another', !stray.length, stray.slice(0, 3).join(' ')); here.srv.close(); }
+// Several parts at a time; fewer in Firefox and WebKit, which draw much more slowly without a graphics card.
+const parts = [handOver, together, removal, offline, pictures, hostile, newcomer, kids, without, sameMoment];
+const worker = async () => { while (parts.length) await parts.shift()(); };
+await Promise.all(Array.from({ length: (process.env.BROWSER || 'chromium') === 'chromium' ? 4 : 3 }, worker));
+if (here) { check('no saved file was ever replaced by a different one', !stray.length, stray.slice(0, 3).join(' ')); here.srv.close(); }
 await end();
