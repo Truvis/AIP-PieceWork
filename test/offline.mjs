@@ -34,6 +34,7 @@ const recId = page => page.evaluate(() => window.__piecework.Game.rec.id);
 {
   const origin = new URL(url).origin;
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
   // Everything that goes over the network passes through here. data: and blob: URLs never reach
   // the network, so they are not seen (and need not be).
   const outside = [], same = [];
@@ -105,6 +106,7 @@ const recId = page => page.evaluate(() => window.__piecework.Game.rec.id);
   const fileUrl = pathToFileURL(path.join(dir, 'index.html')).href;
   // offline: true makes every network request fail, as with no connection at all.
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, offline: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
   const page = await ctx.newPage();
   // Record every URL the page asks for, whatever its scheme.
   const asked = [];

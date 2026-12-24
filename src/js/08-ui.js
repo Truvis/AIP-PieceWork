@@ -38,6 +38,18 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>',
   sparkle: '<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
   music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  tray: '<path d="M3 9l2 9.5a1.5 1.5 0 0 0 1.5 1.2h11a1.5 1.5 0 0 0 1.5-1.2L21 9z"/><path d="M2 9h20M9 13.5h6"/><path d="M12 2v4m0 0-2-2m2 2 2-2"/>',
+  dots: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
+  day: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.8" fill="currentColor"/>',
+  next: '<path d="M4 12h15m0 0-6-6m6 6-6 6"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14.2a4.6 4.6 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/>',
+  pictures: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
+  star: '<path fill="currentColor" d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/>',
+  lock: '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  soundOff: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  cup: '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2.5M12 3v2.5"/>',
+  shuffle: '<path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.3 4-2.9M13.5 9.9c1-1.6 2.2-2.9 4-2.9H21"/><path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/>',
   musicOff: '<path d="M9 18V9M9 6V6l11-2v8"/><circle cx="6.5" cy="18" r="2.5"/><path d="M3 3l18 18"/>',
 };
 // An icon as an SVG string. Only ever filled with the constant path data above, never with user text.
@@ -45,15 +57,20 @@ const icon = (name, size) => `<svg viewBox="0 0 24 24" fill="none" stroke="curre
 // Insert the icon named by data-icon into each element that has one (once per element).
 function paintIcons(root = document) { for (const n of $$('[data-icon]', root)) if (!n.dataset.painted) { n.insertAdjacentHTML('afterbegin', icon(n.dataset.icon)); n.dataset.painted = '1'; } }
 
+// localStorage key set once the first-visit question has been answered.
+const HELLO_KEY = 'piecework:hello';
+
 // The interface controller. busy = the full-screen progress card is up; edgesOnly = the border filter is
 // on; keyListen = waiting for a key to assign in Settings; lastGhost = frame-picture strength to restore.
 const UI = {
-  busy: false, edgesOnly: false, keyListen: null, lastGhost: 0.35,
+  busy: false, edgesOnly: false, keyListen: null, lastGhost: 0.35, sessView: 'all',
   // Is any dialog open? (Keyboard shortcuts pause while one is.)
   anyDialog() { return !!$('dialog[open]'); },
   // A short message at the bottom of the screen, optionally with one action button (then it stays longer).
   // At most three are shown at once; the oldest goes first.
+  // (In Kids mode nothing is said in words, unless there is something to press.)
   toast(msg, ms = 3200, action) {
+    if (S.kids && !action) return;
     const box = $('#toasts');
     const t = el('div', { class: 'toast' }, el('span', { text: msg }));
     if (action) t.append(el('button', { text: action.label, onclick: () => { action.run(); t.remove(); } }));
@@ -204,6 +221,7 @@ const UI = {
     const on = !document.body.classList.contains('zen');
     document.body.classList.toggle('zen', on);
     $('#zenOut').hidden = !on;
+    Trays.layout();
     this.closePops();
   },
   // Full screen, where the browser allows it.
@@ -230,6 +248,12 @@ const UI = {
     $('#zenOut').addEventListener('click', () => this.toggleZen());
     $('#tFull').addEventListener('click', () => this.toggleFull());
     this.initMusic();
+    Trays.init(); Kids.init();
+    for (const b of $$('#dlgHello [data-hello]')) b.addEventListener('click', () => this.helloPick(b.dataset.hello));
+    $('#dlgHello').addEventListener('close', () => { if (!Game.pz && !UI.busy && !UI.anyDialog() && !S.kids && !this.helloChose) Game.createDefault(); });
+    $('#awayBack').addEventListener('click', () => Game.back());
+    $('#doneNext').addEventListener('click', () => { $('#done').hidden = true; Game.next(); });
+    $('#sessBackup').addEventListener('click', () => Game.backup());
     $('#rCW').addEventListener('click', () => { turnKey(1); });
     $('#rCCW').addEventListener('click', () => { turnKey(-1); });
     $('#boxClose').addEventListener('click', () => this.toggleBox(false));
@@ -240,7 +264,8 @@ const UI = {
     for (const b of $$('#menuPop [data-act]')) b.addEventListener('click', () => {
       this.closePops();
       const a = b.dataset.act;
-      if (a === 'new') this.openNew(); else if (a === 'sessions') this.openSessions(); else if (a === 'settings') this.openSettings();
+      if (a === 'new') this.openNew(); else if (a === 'surprise') Game.next(); else if (a === 'zen') this.toggleZen(); else if (a === 'kids') Kids.enter().then(() => Kids.pick());
+      else if (a === 'sessions') this.openSessions(); else if (a === 'settings') this.openSettings();
       else if (a === 'help') this.openHelp(); else if (a === 'export') Game.exportRec(Game.rec);
       else if (a === 'restart') this.confirm('Reshuffle this puzzle?', 'Every piece goes back on the table in a new spread. The timer and hint count start again.', 'Reshuffle').then(ok => ok && Game.reshuffle());
     });
@@ -317,12 +342,30 @@ const UI = {
     head.addEventListener('pointercancel', end); grip.addEventListener('pointercancel', end);
   },
   // A yes/no dialog; resolves true for yes.
-  confirm(title, text, yes = 'Confirm') {
+  async confirm(title, text, yes = 'Confirm') { return (await this.choose(title, text, yes, 'Cancel')) === 'yes'; },
+  // A dialog with two real choices; resolves to 'yes', 'no', or '' when it is dismissed (Escape, backdrop).
+  choose(title, text, yes, no) {
     const d = $('#dlgConfirm');
-    $('#cfTitle').textContent = title; $('#cfText').textContent = text; $('#cfYes').textContent = yes;
+    $('#cfTitle').textContent = title; $('#cfText').textContent = text; $('#cfYes').textContent = yes; $('#cfNo').textContent = no;
     d.returnValue = '';
     d.showModal();
-    return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
+    return new Promise(res => d.addEventListener('close', () => res(d.returnValue), { once: true }));
+  },
+  // The first visit: one question, how to play, instead of a table full of pieces and a toolbar.
+  hello() { this.helloChose = false; $('#dlgHello').showModal(); },
+  async helloPick(how) {
+    this.helloChose = true;
+    lsSet(HELLO_KEY, '1');
+    $('#dlgHello').close();
+    if (how === 'kids') { await Kids.enter(); await Kids.pick(); return; }
+    if (how === 'choose') { this.openNew(); return; }
+    // Both answers also become the starting point of the New puzzle dialog.
+    const easy = how === 'relaxed', prefs = easy ? { N: 48, rotation: 'none' } : { N: 150, rotation: 'quarter' };
+    NewDlg.prefer(prefs);
+    if (!easy) { await Game.createDefault(); return; }
+    setSetting('ghost', 0.2);
+    const photos = await PhotoLib.available(), it = Mix.next(varietyPool(photos, prefs.N));
+    if (!(await Game.create(pictureOpts(it, { ...prefs, cut: 'classic', frame: true }), true))) await Game.createDefault();
   },
   // The finish card: time, moves, hints and pieces placed for you (any help marks it 'with help').
   showDone() {
@@ -337,6 +380,7 @@ const UI = {
     row('Hints', fmtInt(s.hints));
     row('Placed for you', fmtInt(s.assists));
     $('#done').hidden = false;
+    $('#doneNext').focus({ preventScroll: true });
   },
 
   // Open the New puzzle dialog (08b-new.js).
@@ -357,6 +401,17 @@ const UI = {
     box.replaceChildren();
     const st = Store.describe();
     $('#storeLine').replaceChildren(el('i', { class: st.on ? 'on' : '' }), el('span', { text: st.text }));
+    $('#sessBackup').disabled = !list.length;
+    // All, In progress or Finished: offered once there is something to tell apart.
+    const isDone = r => !!(r.stats && r.stats.completedAt), nd = list.filter(isDone).length, seg = $('#sessView');
+    if (!nd || nd === list.length) this.sessView = 'all';
+    seg.hidden = !nd || nd === list.length;
+    seg.replaceChildren(...[['all', 'All', list.length], ['open', 'In progress', list.length - nd], ['done', 'Finished', nd]].map(([v, label, n]) => {
+      const b = el('button', { type: 'button', 'aria-pressed': String(this.sessView === v), 'data-view': v, text: `${label} ${n}` });
+      b.addEventListener('click', () => { this.sessView = v; this.renderSessions(Store.list()); });
+      return b;
+    }));
+    if (this.sessView !== 'all') list = list.filter(r => isDone(r) === (this.sessView === 'done'));
     if (!list.length) { box.append(el('p', { class: 'empty', text: 'No saved puzzles yet. Every puzzle you start is saved here automatically.' })); return; }
     for (const rec of list) {
       const cur = Game.rec && Game.rec.id === rec.id;
@@ -365,12 +420,13 @@ const UI = {
       else if (rec.source && rec.source.kind === 'sample') th.append(sampleThumb(rec.source.id, rec.params.W / rec.params.H));
       else if (rec.source && rec.source.kind === 'photo' && photoById(rec.source.id)) th.append(photoThumb(photoById(rec.source.id)));
       const pct = Math.round((rec.progress || 0) * 100);
-      const meta = `${fmtInt(rec.params.N || 0)} pieces · ${CUTS.find(c => c.id === rec.params.cut)?.label || ''} · ${rec.params.rotation === 'none' ? 'no rotation' : rec.params.rotation === 'quarter' ? '90° turns' : 'any angle'}`;
+      const put = rec.state && Array.isArray(rec.state.trays) ? rec.state.trays.reduce((a, t) => a + (Array.isArray(t.p) ? t.p.length : 0), 0) : 0;
+      const meta = `${fmtInt(rec.params.N || 0)} pieces · ${CUTS.find(c => c.id === rec.params.cut)?.label || ''} · ${rec.params.rotation === 'none' ? 'no rotation' : rec.params.rotation === 'quarter' ? '90° turns' : 'any angle'}${put ? ` · ${put} in trays` : ''}${rec.kids ? ' · Kids mode' : ''}`;
       const when = `${rec.stats && rec.stats.completedAt ? 'Finished' : pct + '% done'} · ${fmtTime((rec.stats && rec.stats.elapsed) || 0)} played · ${fmtAgo(rec.updated || rec.created)}`;
       const title = el('h3', { text: rec.name + (cur ? ' (open now)' : '') });
       const acts = el('div', { class: 'acts' });
       const btn = (label, ic, fn, cls = '') => { const b = el('button', { class: 'btn ' + cls, type: 'button' }, el('span', { 'data-icon': ic }), label); b.addEventListener('click', fn); acts.append(b); return b; };
-      if (!cur) btn('Continue', 'play', () => { $('#dlgSessions').close(); Game.open(rec); }, 'primary');
+      if (!cur) btn(isDone(rec) ? 'Look at it' : 'Continue', 'play', () => { $('#dlgSessions').close(); Game.openHere(rec); }, 'primary');
       btn('Rename', 'pencil', () => {
         const inp = el('input', { class: 'rename', value: rec.name, 'aria-label': 'Puzzle name', maxlength: '80' });
         title.replaceWith(inp); inp.focus(); inp.select();
@@ -387,7 +443,7 @@ const UI = {
         if (cur) {
           Game.rec = null; lsSet(LAST_KEY, null);
           $('#dlgSessions').close();
-          const next = Store.list()[0];
+          const next = Store.list().find(r => !r.kids);
           if (next) Game.open(next); else Game.createDefault();
           return;
         }
@@ -517,10 +573,18 @@ const UI = {
         el('li', { text: 'Hint (H) works in four steps: first it circles a piece that fits now (or the pieces that join the one you just touched), then it shows where that piece goes, then turns it the right way, then places it.' }),
         el('li', { text: 'Finish for me can place one piece, ten pieces, the whole border or the whole puzzle. Placements are counted, so a finish shows whether you had help.' }),
         el('li', { text: 'Sort and spread lays loose pieces out without overlaps, or into labelled trays by border, colour or knob shape.' })),
+      el('h3', { text: 'Your own trays' }),
+      el('ul', {},
+        el('li', { text: 'Trays (Y) are boxes beside the table for pieces you want to put aside. Drag pieces in and out, or point at a piece and press 1 to 6 for that tray. A click or tap on a piece in a tray puts it on the table.' }),
+        el('li', { text: 'The menu in the tray panel fills a tray with the border or with every loose piece, sorts by colour with one tray for each, and empties a tray again. Click the name to rename it. Trays are saved with the puzzle, and work while the panel is closed.' })),
+      el('h3', { text: 'Something new every time' }),
+      el('p', { text: 'Next puzzle and Surprise me pick a picture you have not played, from another family and in another colour than the last ones, and change the cut as well (Settings can keep your cut). Today’s puzzle is the same for everybody on the same day. Pictures you have started or finished are marked in the gallery.' }),
+      el('h3', { text: 'Kids mode' }),
+      el('p', { text: 'Menu → Kids mode: big pieces that never turn, picture buttons, and help that comes by itself. To leave it, hold the padlock for a moment. Add #kids to the address for a shortcut that opens it directly.' }),
       el('h3', { text: 'Keyboard' }),
       el('div', { class: 'tablewrap' }, this.kbdTable([
         [[keyName(S.keyCCW), keyName(S.keyCW)], 'Turn the held, hovered or selected piece'],
-        [['H'], 'Next hint'], [['P'], 'Box-top picture'], [['G'], 'Picture in the frame'], [['B'], 'Border pieces only'], [['T'], 'Spread out loose pieces'],
+        [['H'], 'Next hint'], [['P'], 'Box-top picture'], [['G'], 'Picture in the frame'], [['B'], 'Border pieces only'], [['T'], 'Spread out loose pieces'], [['Y'], 'Trays'], [['1', '…', '6'], 'Put the held, hovered or selected piece in that tray'],
         [['F'], 'Fit everything in view'], [['Shift+F'], 'Fit the frame'], [['+', '−', '0'], 'Zoom in, zoom out, fit'], [['←', '↑', '→', '↓'], 'Pan the table'], [['Space'], 'Pan while held', '+ drag'],
         [['Ctrl+Z'], 'Undo the last move'], [['Z'], 'Hide or show the controls'], [['N'], 'New puzzle'], [['O'], 'Saved puzzles'], [['M'], 'Music on or off'], [['Esc'], 'Put back a held piece, clear the selection'], [['?'], 'This page'],
       ])),
@@ -548,7 +612,7 @@ const UI = {
 };
 
 // Keys that already have a job, so they cannot be chosen as turn keys.
-const RESERVED_KEYS = { KeyH: 'Hint', KeyP: 'Box-top picture', KeyG: 'Picture in the frame', KeyB: 'Border pieces only', KeyT: 'Spread out', KeyF: 'Fit', KeyZ: 'Hide controls', KeyN: 'New puzzle', KeyO: 'Saved puzzles', KeyM: 'Music on or off', Space: 'Pan', Escape: 'Cancel', Digit0: 'Fit', Equal: 'Zoom in', Minus: 'Zoom out', ArrowUp: 'Pan', ArrowDown: 'Pan', Slash: 'Help' };
+const RESERVED_KEYS = { KeyH: 'Hint', KeyP: 'Box-top picture', KeyG: 'Picture in the frame', KeyB: 'Border pieces only', KeyT: 'Spread out', KeyY: 'Trays', ...Object.fromEntries([1, 2, 3, 4, 5, 6].map(n => ['Digit' + n, 'Put in tray ' + n])), KeyF: 'Fit', KeyZ: 'Hide controls', KeyN: 'New puzzle', KeyO: 'Saved puzzles', KeyM: 'Music on or off', Space: 'Pan', Escape: 'Cancel', Digit0: 'Fit', Equal: 'Zoom in', Minus: 'Zoom out', ArrowUp: 'Pan', ArrowDown: 'Pan', Slash: 'Help' };
 // A key code (e.g. 'KeyE') as a short readable name ('E').
 function keyName(code) {
   if (!code) return '—';
@@ -570,6 +634,10 @@ const SETTINGS_SCHEMA = [
     { key: 'joinFlash', label: 'Flash an outline when pieces join', type: 'toggle' },
     { key: 'snapFrame', label: 'Pieces snap into their place in the frame', type: 'toggle' },
     { key: 'lockPlaced', label: 'Lock pieces once they are in the frame', type: 'toggle' },
+  ] },
+  { section: 'Trays and new puzzles', items: [
+    { key: 'traysOpen', label: 'Show the tray panel', type: 'toggle', note: 'Trays also take pieces while the panel is closed: drop them on the toolbar button, or press 1 to 6.' },
+    { key: 'mixCuts', label: 'Next puzzle also changes the cut style', type: 'toggle' },
   ] },
   { section: 'Turning pieces', items: [
     { key: 'rotRight', label: 'Right-click turns a piece (Shift turns it back)', type: 'toggle' },
@@ -619,6 +687,7 @@ function setSetting(key, value) {
   if (key === 'mat' || key === 'matCustom') buildMat();
   else if (key === 'theme') { applyTheme(); requestDraw(); }
   else if (key === 'edges') Game.rebake();
+  else if (key === 'traysOpen') { Trays.layout(); requestDraw(); }
   else if (key === 'lockPlaced') { Game.pz && Game.pz.relock(S.lockPlaced); R.cacheOK = false; requestDraw(); Game.changed(0); }
   else if (key === 'showTimer') UI.updateHud();
   else if (key === 'ghost') { $('#tGhost').setAttribute('aria-pressed', String(S.ghost > 0)); requestDraw(); }
@@ -644,7 +713,7 @@ function pictureCredits() {
 function applyAllSettings(prev) {
   applyTheme(); buildMat();
   $('#tGhost').setAttribute('aria-pressed', String(S.ghost > 0));
-  UI.updateHud(); UI.updateRotPad();
+  UI.updateHud(); UI.updateRotPad(); Trays.layout();
   if (prev) {
     if (prev.edges !== S.edges) Game.rebake();
     if (prev.lockPlaced !== S.lockPlaced && Game.pz) { Game.pz.relock(S.lockPlaced); Game.changed(0); }

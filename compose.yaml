@@ -1,0 +1,24 @@
+# compose.yaml: run Piecework in a container.
+#
+#   docker compose up -d --build     start it (and rebuild after an update)
+#   docker compose down              stop it
+#
+# Then open http://localhost:8080/ , or http://<this computer>:8080/ from a tablet on the same network, with
+# /#kids at the end to go straight to Kids mode. Saved puzzles live in the browser and belong to the exact
+# address (name and port), so keep it the same; "Back up all" in Saved puzzles moves them to another one.
+services:
+  piecework:
+    build: .
+    image: piecework
+    ports:
+      # Reachable from the local network. For this computer only, write "127.0.0.1:8080:8080".
+      - "${PIECEWORK_PORT:-8080}:8080"
+    # Locked down: no writable files except a small /tmp, no Linux capabilities, no way to gain any.
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+    restart: unless-stopped

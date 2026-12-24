@@ -12,7 +12,9 @@ import fs from 'fs';
 // The autoplay flag makes no difference to offline rendering. --no-sandbox lets Chromium run as root,
 // as it does in containers and CI.
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--autoplay-policy=user-gesture-required'] });
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
+const page = await ctx.newPage();
 const errs = []; page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errs.push(m.text()); });
 await page.goto((process.env.PIECEWORK_URL || 'http://127.0.0.1:8765/index.html'));
 await page.waitForFunction(() => window.__piecework?.Game.pz && document.getElementById('busy').hidden);

@@ -9,6 +9,7 @@ import { chromium } from 'playwright';
 const url = (process.env.PIECEWORK_URL || 'http://127.0.0.1:8765/index.html');
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
 const page = await ctx.newPage();
 // Every console error or warning, and every uncaught exception, counts as a failure.
 const errs = [];

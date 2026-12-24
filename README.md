@@ -2,9 +2,10 @@
 
 Jigsaw puzzles that run entirely in the browser, from a single HTML file. Choose from 282 openly
 licensed photographs and public-domain paintings, 44 illustrations drawn by the code itself, or a
-picture of your own. There are six cut styles (classic, organic, wavy, square, hexagon and triangle),
-pieces that stay upright, turn in quarter turns or turn to any angle, hints, auto-finish, sorting into
-trays, saved puzzles, and 13 styles of background music synthesised in the browser.
+picture of your own. There are seven cut styles, pieces that stay upright, turn in quarter turns or turn
+to any angle, trays to sort pieces into, a picker that keeps every puzzle different from the last, a mode
+for small children, hints, auto-finish, any number of saved puzzles, and 13 styles of background music
+synthesised in the browser.
 
 ![A 150-piece puzzle of a resting tiger on the green table: the border and most of the picture are assembled, and the remaining loose pieces are scattered around it. The puzzle's name and progress (110 of 150, 73%) are at the top left and the toolbar is at the bottom.](docs/images/hero.jpg)
 
@@ -27,23 +28,56 @@ and a cut style, then **Cut and scatter**.
 |---|---|
 | ![The New puzzle dialog on the Pictures tab: a searchable grid of photo thumbnails with difficulty badges, family filters, and on the right a preview of the tiger photo with the cut lines drawn over it, a piece-count slider set to 150 and the piece-shape choices.](docs/images/gallery.jpg) | ![The New puzzle dialog on the Illustrations tab: a grid of painted scenes such as Alpine Dawn, Mesa Country, Aurora Night, Tulip Rows, Lavender Rows and Sunflower Patch, with the selected illustration previewed on the right.](docs/images/illustrations.jpg) |
 
-### Six cut styles
+### Something new every time
 
-Classic, organic, wavy, square, hexagon and triangle, each available at any piece count. Every cut is
-seeded, so **Cut it again** gives a fresh puzzle from the same picture.
+**Next puzzle** and **Surprise me** never bring a picture back until you have played all the others. Each
+one comes from another family and in another main colour than the last ones, with another cut.
+**Today's puzzle** is the same for everybody on the same day. The gallery marks what you have started or
+finished and can show only what you have not played.
 
-![Six half-assembled puzzles in a three-by-two grid, one per cut style: Classic on Neuschwanstein Castle, Organic on The Ninth Wave, Wavy on the Koi Garden illustration, Square on Machu Picchu, Hexagon on Girl with a Pearl Earring, and Triangle on the Peacock Wheel illustration.](docs/images/cut-styles.jpg)
+### Seven cut styles
+
+Classic, organic, wavy, square, hexagon, triangle and mixed (hearts, arrows, keys, dovetails and knobs in
+one puzzle), each available at any piece count. Every cut is seeded, so **Cut it again** gives a fresh
+puzzle from the same picture.
+
+![Eight half-assembled puzzles in a four-by-two grid, one per cut style: Classic on Neuschwanstein Castle, Organic on The Ninth Wave, Wavy on the Koi Garden illustration, Square on Machu Picchu, Hexagon on Girl with a Pearl Earring, Triangle on the Peacock Wheel illustration, Mixed on Toucan, and a close-up of the mixed connectors on Leaf Garland.](docs/images/cut-styles.jpg)
+
+### Trays
+
+Trays (<kbd>Y</kbd>) hold pieces you want to put aside, like the bowls and box lids beside a cardboard
+puzzle. Drag pieces in and out, or point at a piece and press <kbd>1</kbd> to <kbd>6</kbd>. A tray's menu
+collects the border, clears the table, sorts by colour with a tray for each, or empties the tray again. You
+can name trays, they are saved with the puzzle, and they work with the panel closed.
+
+![A peacock puzzle with its border and part of the picture assembled and a few pieces beside it. The tray panel at the right shows coloured tabs with the number of pieces in each tray, and the pieces of the first tray.](docs/images/trays.jpg)
+
+### Kids mode
+
+For children who cannot read yet: pick a picture, tap it, play. Pieces are big, never turn, and click in
+from further away; a child can drag them, or tap a piece and then its place. The view never moves, help
+comes by itself after a quiet while, and the finished picture stays. Holding the padlock for a moment leads
+back to your own puzzle and settings. Open it from the menu, or add `#kids` to the address for a shortcut
+on a tablet.
+
+![Two tablet screens. Left: Pick a picture, with four size buttons (6, 12, 24, 48) and large picture cards. Right: a kitten puzzle in play, the picture faint in the frame, large loose pieces beside it, a dashed arrow showing where one goes, and big round buttons.](docs/images/kids.jpg)
+
+### Every puzzle is its own session
+
+Each puzzle you start is saved as you play, with its own pieces, trays, time and view, as many as you like,
+several from the same picture if you want. **Saved puzzles** (<kbd>O</kbd>) lists them, in progress or
+finished. Different puzzles can be open in different tabs; opening one that is open elsewhere moves it over,
+so two tabs never overwrite each other. **Back up all** puts everything into one file, and **Import** reads
+it back on another device.
 
 ### Help when you want it
 
 Each press of **Hint** goes one step further: circle a piece that fits, show where it goes, turn it,
-then move it into place. **Sort** lays the loose pieces into labelled trays by edge,
+then move it into place. **Sort** lays the loose pieces out on the table by edge,
 colour or shape; **Finish** places the border, a number of pieces or everything. The finish card
 records how much help you had.
 
-| Sorted into colour trays | Finished |
-|---|---|
-| ![A peacock puzzle with its border assembled and the loose pieces sorted below it into labelled trays: Oranges, Yellows, Greens, Teals, Blues, Greys and Darks, each with a count.](docs/images/trays.jpg) | ![The completed Wanderer above the Sea of Fog painting with faint piece outlines, and a "Finished, with help" card showing time, moves, hints and pieces placed for you, with New puzzle, Cut it again and Admire buttons.](docs/images/finished.jpg) |
+![The completed Wanderer above the Sea of Fog painting with faint piece outlines, and a "Finished, with help" card showing time, moves, hints and pieces placed for you, with Next puzzle, Pick one, Cut it again and Admire buttons.](docs/images/finished.jpg)
 
 ### On a phone
 
@@ -62,7 +96,31 @@ plan, Pages needs the repository to be public.
 this folder and open http://127.0.0.1:8765/. Any other static web server works too: serve the folder
 and open `index.html`.
 
-**As a single file.** `index.html` on its own is a complete game with the 44 illustrations and your own
+**In Docker.** With Docker and its Compose plugin, in this folder:
+
+```bash
+docker compose up -d --build
+```
+
+Then open http://localhost:8080/, or `http://<this computer>:8080/` from a tablet on the same network (add
+`#kids` for Kids mode). `PIECEWORK_PORT=9000` in front of the command picks another port. The container is a
+plain file server: it runs as an ordinary user, cannot write to its own files, and sends a policy that lets
+the page run only its own script. It keeps no data. Saved puzzles stay in each browser and belong to the
+exact address, so keep the name and port the same, or move them with **Back up all** and **Import**. Anyone
+who can reach the port can play; for this computer only, change the port line in `compose.yaml` as noted there.
+
+**As one single file, pictures included.** With Python 3 and [Pillow](https://pypi.org/project/pillow/):
+
+```bash
+npm run standalone
+```
+
+This writes `dist/piecework-standalone.html` (about 18 MB): the whole game with 60 photographs chosen evenly
+from all families, the 44 illustrations and Kids mode. Send it, put it on a USB stick, open it with a
+double-click; it needs no network and no server. `python3 tools/standalone.py --all` puts in every freely
+licensed picture instead (about 80 MB).
+
+**`index.html` alone** is a complete game with the 44 illustrations and your own
 pictures; it even works opened straight from disk with no network. The 282 photos need the `photos/`
 folder beside it. Opened from disk they still load and play, but the browser will not let the page
 read their pixels, so sorting pieces by colour does not work for them; serve the folder over http(s)
@@ -85,8 +143,8 @@ that supply their own (such as a claude.ai artifact; not committed).
 
 To add a picture, follow the steps at the top of `src/js/02e-photos.js`: the photo goes in `photos/`,
 its row in the catalogue, its origin in `tools/photo-sources.json`, and then `python3 tools/atlas.py`
-(gallery thumbnails, needs Pillow) and `python3 tools/credits.py` (CREDITS.md) bring everything up to
-date. `tools/README.md` lists the other helpers.
+(gallery thumbnails, needs Pillow), `python3 tools/mix.py` (main colours; it also reports a picture that is
+already there) and `python3 tools/credits.py` (CREDITS.md) bring everything up to date. `tools/README.md` lists the other helpers.
 
 The screenshots in this README come from `tools/readme-screens.mjs`. Every puzzle in it uses a fixed
 seed, so after a change to the look of the game you can refresh them all: start the local server
@@ -110,9 +168,10 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` builds the page, starts a local server and runs 12 test suites (several minutes) that
+`npm test` builds the page, starts a local server and runs 17 test suites (several minutes) that
 drive the game in a real browser: geometry, loading, the no-outside-requests check, both galleries,
-whole games by mouse, keyboard and touch, every setting, saving, music. See `test/README.md`, which
+whole games by mouse, keyboard and touch, variety, trays, sessions, Kids mode, the single-file edition,
+every setting, saving, music. `npm run test:docker` builds the container and checks it. See `test/README.md`, which
 also explains how to point the tests at your published site.
 
 ## Layout
@@ -126,6 +185,8 @@ also explains how to point the tests at your published site.
 | `build.mjs` | the build: one self-contained `index.html` |
 | `test/` | the automated tests and the local server |
 | `tools/` | sprite sheets, credits, picture sources, screenshots, review and music tools |
+| `Dockerfile`, `compose.yaml`, `docker/` | the container: nginx serving the page and the pictures |
+| `docs/RESEARCH.md` | what players and studies say about jigsaws, and what this game does about it |
 | `docs/images/` | the screenshots in this README, written by `tools/readme-screens.mjs` |
 | `CREDITS.md`, `LICENSES/` | who made the pictures and fonts, under which licence; the licence texts |
 | `package.json` | npm scripts (`build`, `serve`, `test`); Playwright, for the tests only |

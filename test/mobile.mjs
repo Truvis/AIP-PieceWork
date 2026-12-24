@@ -15,6 +15,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 /* phone, touch, dark */
 // An iPhone-sized touch screen in dark mode.
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' });
+await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
 const page = await ctx.newPage();
 const errs = [];
 page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errs.push(m.text()); });
@@ -87,6 +88,7 @@ await ctx.close();
 
 /* desktop panels in dark mode */
 const dctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
+await dctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
 const d = await dctx.newPage();
 const derrs = [];
 d.on('pageerror', e => derrs.push(String(e)));

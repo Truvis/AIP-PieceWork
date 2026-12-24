@@ -11,7 +11,7 @@
    Knob curves follow the three-cubic tab parametrisation popularised by
    Draradech's SVG jigsaw generator. */
 
-// The six cut styles offered in the New puzzle dialog (id is what a saved puzzle stores).
+// The seven cut styles offered in the New puzzle dialog (id is what a saved puzzle stores).
 const CUTS = [
   { id: 'classic', label: 'Classic', note: 'Grid rows, round knobs' },
   { id: 'organic', label: 'Organic', note: 'Irregular grid, varied knobs' },
@@ -19,6 +19,7 @@ const CUTS = [
   { id: 'square', label: 'Square', note: 'Straight cuts, easiest' },
   { id: 'hex', label: 'Hexagon', note: 'Honeycomb with knobs' },
   { id: 'triangle', label: 'Triangle', note: 'Small knobs, sharp corners' },
+  { id: 'mixed', label: 'Mixed', note: 'Hearts, arrows, keys and knobs, all in one puzzle' },
 ];
 // Which construction a cut style uses: 'grid' (lattice of quads), 'hex' or 'tri'.
 const cutKind = cut => (cut === 'hex' ? 'hex' : cut === 'triangle' ? 'tri' : 'grid');
@@ -117,12 +118,12 @@ function clipPoly(poly, W, H) {
 }
 
 // Grid cuts: a (cols + 1) × (rows + 1) lattice of corner points, one quad piece per cell.
-// Interior corners are nudged at random (organic most, classic a little, square not at all) so the
+// Interior corners are nudged at random (organic most, mixed a little less, classic a little, square not at all) so the
 // pieces are not perfectly uniform. Returns { edges, faces } in the shared format used below.
 function gridTopology(spec, rng) {
   const { W, H, cols, rows, cut } = spec;
   const cw = W / cols, ch = H / rows, irr = spec.irregular ?? 0.5;
-  const jit = cut === 'organic' ? 0.08 + 0.1 * irr : cut === 'classic' ? 0.035 * irr : cut === 'wavy' ? 0.06 * irr : 0;
+  const jit = cut === 'organic' ? 0.08 + 0.1 * irr : cut === 'mixed' ? 0.05 + 0.08 * irr : cut === 'classic' ? 0.035 * irr : cut === 'wavy' ? 0.06 * irr : 0;
   // P[j][i] = the corner point in lattice row j, column i. Outer corners stay pinned to the frame.
   const P = [];
   for (let j = 0; j <= rows; j++) {
@@ -236,10 +237,25 @@ function polyTopology(spec, cells) {
   return { edges, faces };
 }
 
+/* The mixed cut's connectors. Players dislike 'false fits' (a wrong piece that seems to fit), which happen
+   when every knob looks alike; here neighbouring edges rarely share a shape. Each outline is a list of
+   steps from the start of the neck to its end, in units of the knob size t: across the edge from the
+   knob's middle, then outwards. A step of two numbers is a straight line, one of six a curve
+   (two control points and an end). 'round' is the ordinary knob, 'wave' the soft S-curve. */
+const CONNECTORS = {
+  key: [[-0.8, 0], [-0.8, 0.9], [-1.7, 0.9], [-1.7, 2.4], [1.7, 2.4], [1.7, 0.9], [0.8, 0.9], [0.8, 0]],
+  dovetail: [[-1, 0], [-1.75, 2.2], [1.75, 2.2], [1, 0]],
+  arrow: [[-0.7, 0], [-0.7, 0.95], [-1.8, 0.95], [0, 2.6], [1.8, 0.95], [0.7, 0.95], [0.7, 0]],
+  heart: [[-0.6, 0], [-0.8, 0.7, -2, 1, -1.9, 1.9], [-1.8, 2.8, -0.4, 2.8, 0, 2.1], [0.4, 2.8, 1.8, 2.8, 1.9, 1.9], [2, 1, 0.8, 0.7, 0.6, 0]],
+  bulb: [[-0.6, 0], [-0.6, 0.6, -1.7, 0.7, -1.7, 1.5], [-1.7, 2.7, 1.7, 2.7, 1.7, 1.5], [1.7, 0.7, 0.6, 0.6, 0.6, 0]],
+};
+const FORMS = ['round', 'round', 'key', 'dovetail', 'arrow', 'heart', 'bulb', 'wave'];
+
 /* Draw every edge's random parameters once, in a fixed order, so a later
    repair pass can shrink a knob without changing the rest of the cut. */
 // Fields of e.prm, all drawn here: flip = which side the knob sticks out; wave = strength of a
 // wavy edge; tMul = knob size factor; along = knob shift along the edge; hw = knob width factor;
+// form (mixed cut only) = which connector the edge gets (FORMS below);
 // a–e = small offsets of the curve's control points so no two knobs look alike.
 // Border edges, edges shorter than 28 % of a typical piece and every edge of the square cut stay straight.
 function shapeEdges(spec, edges, faces, rng, nominal) {
@@ -258,6 +274,9 @@ function shapeEdges(spec, edges, faces, rng, nominal) {
       hw: cut === 'organic' ? rng.range(0.85, 1.15) : cut === 'triangle' ? 0.9 : 1,
       a: j() * 0.5, b: j() * 0.8, c: j() * 0.5, d: j() * 0.7, e: j() * 0.5,
     };
+    // Drawn only for the mixed cut, so every other style keeps the random sequence (and so the exact cut)
+    // it had before this style existed. Saved puzzles depend on that.
+    if (cut === 'mixed') { e.prm.form = rng.pick(FORMS); e.prm.tMul = rng.range(0.9, 1.1); e.prm.along = rng.range(-0.06, 0.06) * (0.5 + irr); }
     shapeOne(spec, e, faces);
   }
 }
@@ -278,13 +297,29 @@ function shapeOne(spec, e, faces) {
   const P = (s, t) => [ax + ux * s * L + nx * t * L * flip, ay + uy * s * L + ny * t * L * flip];
   // A single S-shaped cubic curve with amplitude a.
   const wave = a => { const c1 = P(1 / 3, a), c2 = P(2 / 3, -a); return [[c1[0], c1[1], c2[0], c2[1], bx, by]]; };
-  if (cut === 'wavy') { e.segs = wave(Math.min(0.2, (0.42 * inr) / L) * q.wave * e.scale); return; }
+  if (cut === 'wavy' || q.form === 'wave') { e.segs = wave(Math.min(0.2, (0.42 * inr) / L) * q.wave * e.scale); return; }
   // Knob size: the tab setting × this edge's factor × its repair scale, capped so the knob's depth
   // (about 2.5·t·L) is at most half the thinner piece. A knob that would be too small becomes a wave.
   let t = (spec.tab ?? 0.1) * q.tMul * e.scale;
   const maxDepth = 0.5 * inr;
   if (2.5 * t * L > maxDepth) t = maxDepth / (2.5 * L);
   if (t < 0.045) { e.segs = wave(Math.min(0.12, (0.35 * inr) / L) * q.wave * e.scale); return; }
+  // A mixed-cut connector: a straight run to the neck, the connector's own outline, a straight run back.
+  if (CONNECTORS[q.form]) {
+    const mid = 0.5 + q.along * e.scale;
+    let from = [ax, ay];
+    const line = to => { e.segs.push([lerp(from[0], to[0], 1 / 3), lerp(from[1], to[1], 1 / 3), lerp(from[0], to[0], 2 / 3), lerp(from[1], to[1], 2 / 3), to[0], to[1]]); from = to; };
+    e.segs = [];
+    for (const v of CONNECTORS[q.form]) {
+      const pt = i => P(mid + v[i] * t, v[i + 1] * t);
+      if (v.length === 2) line(pt(0));
+      else { const a = pt(0), b = pt(2), c = pt(4); e.segs.push([a[0], a[1], b[0], b[1], c[0], c[1]]); from = c; }
+    }
+    line([bx, by]);
+    e.knob = flip;
+    e.apex = P(mid, 1.6 * t);
+    return;
+  }
   // Three cubic segments draw the knob: in to the neck, round the head, back out to the far end.
   const hw = q.hw, a = q.a, b = q.b + q.along * e.scale, c = q.c, d = q.d, ee = q.e;
   const p1 = P(0.2, a), p2 = P(0.5 + b + d, -t + c), p3 = P(0.5 - t * hw + b, t + c);
@@ -325,12 +360,15 @@ function polylineSelfCrosses(pts) {
 function repairEdges(spec, edges, faces) {
   // Up to 8 passes: shrink every knob of a self-crossing piece by 20 %, then re-check only the pieces
   // those edges touch (each edge is shared by two).
+  // Curves are checked as 8 straight steps each; the mixed cut's busier connectors need 20 to catch a
+  // grazing touch (the older styles keep 8: changing it could change the cut of a saved puzzle).
+  const fine = spec.cut === 'mixed' ? 20 : 8;
   let check = faces.map((_, i) => i);
   for (let pass = 0; pass < 8 && check.length; pass++) {
     const touched = new Set();
     for (const fi of check) {
       const f = faces[fi];
-      if (!polylineSelfCrosses(loopPolyline(f.loop, edges, 8))) continue;
+      if (!polylineSelfCrosses(loopPolyline(f.loop, edges, fine))) continue;
       for (const { e: ei } of f.loop) {
         const e = edges[ei];
         if (!e.segs || !e.prm) continue;

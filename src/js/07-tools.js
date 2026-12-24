@@ -13,7 +13,7 @@ const Tools = {
 
   // Remember where groups are before they move (up to 80 steps).
   pushUndo(groups) {
-    this.undoStack.push(groups.map(g => ({ id: g.id, x: g.x, y: g.y, r: g.r, n: g.pieces.length })));
+    this.undoStack.push(groups.map(g => ({ id: g.id, x: g.x, y: g.y, r: g.r, n: g.pieces.length, tray: g.tray, trayAt: g.trayAt })));
     if (this.undoStack.length > 80) this.undoStack.shift();
     UI.updateUndo();
   },
@@ -27,9 +27,10 @@ const Tools = {
     for (const s of e) {
       const g = pz.groups.get(s.id);
       if (!g || g.pieces.length !== s.n) { blocked = true; continue; }
-      const from = { x: g.x, y: g.y, r: g.r };
+      const from = { x: g.x, y: g.y, r: g.r }, stays = g.tray === s.tray;
+      if (!stays && pz.setTray(g, s.tray) && s.tray) g.trayAt = s.trayAt;
       pz.setT(g, s.x, s.y, s.r);
-      flyTo(g, g.pieces.slice(), from, silent ? 0 : animMs('snap') * 1.6);
+      if (stays && !g.tray) flyTo(g, g.pieces.slice(), from, silent ? 0 : animMs('snap') * 1.6);
       any = true;
     }
     if (blocked && !silent) UI.toast('Pieces that joined stay joined.');
@@ -40,6 +41,7 @@ const Tools = {
   clearHint(keepNeighbors) {
     if (this.hint.pid == null && !this.neighborHi.length) return;
     this.hint = { pid: null, level: 0, T: null, at: 0 };
+    if (Trays.hint != null) { Trays.hint = null; Trays.sync(); }
     if (!keepNeighbors) this.neighborHi = [];
     UI.updateHintPip(0);
     requestOverlay();
@@ -51,7 +53,7 @@ const Tools = {
     let best = null;
     for (const q of P.neighbors) {
       const h = pz.groupOf(q);
-      if (!h || h === g) continue;
+      if (!h || h === g || h.tray) continue;
       const score = h.pieces.length * 10 + (pz.atHome(h) ? 1000 : 0);
       if (!best || score > best.score) best = { h, score };
     }
@@ -62,12 +64,14 @@ const Tools = {
   // Pick a good piece to hint: one that can attach to something now, preferring border pieces while the
   // border is unfinished, corners, pieces next to big groups, and pieces already on screen; a little
   // randomness avoids always hinting the same piece. First tries loose pieces and small groups only.
+  // A piece in a tray may be chosen too (hintStep then points at it there), but only to join something
+  // that is on the table.
   choosePiece() {
     const pz = Game.pz, cands = [];
     let looseBorder = 0;
     for (const g of pz.groups.values()) if (g.pieces.length === 1 && pz.pieces[g.pieces[0]].border && !pz.atHome(g)) looseBorder++;
     let largest = null;
-    for (const g of pz.groups.values()) if (!largest || g.pieces.length > largest.pieces.length) largest = g;
+    for (const g of pz.groups.values()) if (!g.tray && (!largest || g.pieces.length > largest.pieces.length)) largest = g;
     const pass = strict => {
       for (const g of pz.groups.values()) {
         if (g.locked || g === largest && largest.pieces.length > 1) continue;
@@ -75,13 +79,15 @@ const Tools = {
         for (const pid of g.pieces) {
           const P = pz.pieces[pid];
           let attach = 0;
-          for (const q of P.neighbors) { const h = pz.groupOf(q); if (h !== g) attach = Math.max(attach, h.pieces.length > 1 || pz.atHome(h) ? 6 + Math.min(40, h.pieces.length) : 1); }
+          for (const q of P.neighbors) { const h = pz.groupOf(q); if (h !== g && !h.tray) attach = Math.max(attach, h.pieces.length > 1 || pz.atHome(h) ? 6 + Math.min(40, h.pieces.length) : 1); }
+          // (every neighbour is away in trays: its own place in the frame is still a fair hint)
+          if (!attach && pz.p.frame && P.neighbors.some(q => pz.of[q] !== g.id)) attach = 1;
           if (!attach) continue;
           let score = attach + Math.random() * 3;
           if (P.border && looseBorder) score += 30;
           if (P.corner) score += 8;
           const c = pz.w(g, P.cx, P.cy), s = w2s(c[0], c[1]);
-          if (s[0] > 0 && s[0] < R.w && s[1] > 60 && s[1] < R.h - 70) score += 12;
+          if (!g.tray && s[0] > 0 && s[0] < R.w && s[1] > 60 && s[1] < R.h - 70) score += 12;
           cands.push({ pid, score });
         }
       }
@@ -120,7 +126,31 @@ const Tools = {
       this.hint = { pid, level: 1, T: null, own, at: Date.now() };
       fresh = true;
     } else H.level++;
-    const h = this.hint, g = pz.groupOf(h.pid);
+    const h = this.hint;
+    let g = pz.groupOf(h.pid);
+    // In a tray: first show it there, then (next press) put it on the table and go on from there.
+    if (g.tray) {
+      if (h.level === 1) {
+        Game.stats.hints++;
+        Trays.active = g.tray; Trays.hint = g.id;
+        if (!S.traysOpen) Trays.toggle(true);
+        Trays.sync();
+        const n = $('#trayList .hinted'); if (n) n.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        UI.updateHintPip(1);
+        UI.toast(`A piece in ${Trays.tray(g.tray).name} fits now. Ask for another hint to see where it goes.`, 4500);
+        return;
+      }
+      Trays.hint = null;
+      const keep = { ...h };
+      Trays.putOut(g);
+      this.hint = keep; this.hint.level = 2;
+      return this.showHint(false);
+    }
+    return this.showHint(fresh);
+  },
+  // The part of a hint that acts on the table: work out the target, then circle, point, turn or place.
+  showHint(fresh) {
+    const pz = Game.pz, h = this.hint, g = pz.groupOf(h.pid);
     h.T = this.targetFor(h.pid);
     Game.stats.hints++;
     if (!h.T) { this.clearHint(); return; }
@@ -164,6 +194,7 @@ const Tools = {
     const pz = Game.pz;
     let home = null, big = null;
     for (const g of pz.groups.values()) {
+      if (g.tray) continue;
       if (pz.p.frame && pz.atHome(g) && (!home || g.pieces.length > home.pieces.length)) home = g;
       if (g.pieces.length > 1 && (!big || g.pieces.length > big.pieces.length)) big = g;
     }
@@ -224,7 +255,7 @@ const Tools = {
         if (id == null) continue;
         const g = pz.groups.get(id);
         const tgt = T ? T : { x: 0, y: 0, r: 0 };
-        if (pz.same(g, tgt)) continue;
+        if (!g.tray && pz.same(g, tgt)) continue;
         if (kind === 'border' && !g.pieces.some(pid => pz.pieces[pid].border)) continue;
         const from = { x: g.x, y: g.y, r: g.r }, pids = g.pieces.slice();
         const res = pz.snapTo(g, T, S.lockPlaced);
@@ -280,7 +311,7 @@ const Tools = {
         clusters = [{ label: 'Corners', groups: corners }, { label: 'Edges', groups: edges }, { label: 'Inside', groups: inside }];
       } else if (kind === 'color') {
         const by = new Map();
-        for (const g of loose) { const b = colorBucket(pieceOf(g).hsl); if (!by.has(b)) by.set(b, []); by.get(b).push(g); }
+        for (const g of loose) { const b = pieceOf(g).bucket; if (!by.has(b)) by.set(b, []); by.get(b).push(g); }
         clusters = BUCKET_ORDER.filter(b => by.has(b)).map(b => ({ label: b, groups: by.get(b).sort((x, y) => pieceOf(x).hsl[2] - pieceOf(y).hsl[2]) }));
       } else if (kind === 'shape') {
         const by = new Map();

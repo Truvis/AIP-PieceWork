@@ -30,6 +30,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 // reported by the browser, not the game, so those are ignored.
 async function boot(opts) {
   const ctx = await browser.newContext(opts);
+  await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));

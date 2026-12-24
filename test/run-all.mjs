@@ -31,6 +31,11 @@ const SUITES = [
   { name: 'gallery', file: 'test/gallery.mjs', limit: 300 },               // Illustrations tab
   { name: 'photos', file: 'test/photos.mjs', limit: 600 },                 // Pictures tab, crops, credits
   { name: 'e2e', file: 'test/e2e.mjs', limit: 600 },                       // play a puzzle end to end
+  { name: 'mix', file: 'test/mix.mjs', limit: 120 },                       // variety: no repeats, puzzle of the day
+  { name: 'trays', file: 'test/trays.mjs', limit: 180 },                   // putting pieces aside
+  { name: 'sessions', file: 'test/sessions.mjs', limit: 180 },             // many puzzles, two tabs, backup
+  { name: 'kids', file: 'test/kids.mjs', limit: 180 },                     // first visit and Kids mode
+  { name: 'standalone', file: 'test/standalone.mjs', limit: 180 },         // the single file, from disk (needs Pillow)
   { name: 'free', file: 'test/free.mjs', limit: 300 },                     // free rotation, frameless
   { name: 'cloud', file: 'test/cloud.mjs', limit: 300 },                   // saving through a host's storage API
   { name: 'mobile', file: 'test/mobile.mjs', limit: 300 },                 // phone layout and touch

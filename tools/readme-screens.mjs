@@ -3,8 +3,9 @@
 //   hero.jpg          a 150-piece photo puzzle with its border and most of the picture assembled
 //   gallery.jpg       the New puzzle dialog on the Pictures tab
 //   illustrations.jpg the New puzzle dialog on the Illustrations tab
-//   cut-styles.jpg    the six cut styles side by side, each puzzle half assembled
-//   trays.jpg         loose pieces sorted into trays by colour
+//   cut-styles.jpg    the seven cut styles side by side, each puzzle half assembled, and the mixed one close up
+//   trays.jpg         the tray panel, with the loose pieces sorted into it by colour
+//   kids.jpg          Kids mode on a tablet: choosing a picture, and playing
 //   finished.jpg      a solved puzzle with the finish card
 //   mobile.jpg        the phone layout (iPhone-sized, touch)
 //
@@ -54,6 +55,7 @@ const errs = [];
 async function open(ctxOpts) {
   // Reduced motion makes auto-finish and sorting land at once instead of animating.
   const ctx = await browser.newContext({ reducedMotion: 'reduce', ...ctxOpts });
+  await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errs.push(m.text()); });
   page.on('pageerror', e => errs.push('pageerror: ' + e.stack));
@@ -96,6 +98,7 @@ const shot = (page, name, extra = {}) => page.screenshot({ path: OUT + name, typ
   const scrollTop = () => page.evaluate(() => { for (const e of document.querySelectorAll('#dlgNew *')) if (e.scrollTop) e.scrollTop = 0; });
   await page.keyboard.press('n'); await page.waitForSelector('#dlgNew[open]');
   await page.click('#srcTabPhotos');
+  await page.evaluate(() => window.__piecework.NewDlg.select('toucan'));
   await scrollTop(); await settle(page, 1500);
   await shot(page, 'gallery.jpg');
 
@@ -107,12 +110,15 @@ const shot = (page, name, extra = {}) => page.screenshot({ path: OUT + name, typ
   Object.assign(SAMPLE_NAMES, await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#dlgNew .box[data-id]')].map(b => [b.dataset.id, b.querySelector('b').textContent]))));
   await page.keyboard.press('Escape'); await page.waitForSelector('#dlgNew[open]', { state: 'hidden' });
 
-  // trays: loose pieces sorted by colour below the picture.
+  // trays: the border and some more is done, the rest is in trays by colour, a few pieces are in play.
   await create(page, opts({ photo: 'peacock', N: 96, rotation: 'none', seed: 5 }));
   await finish(page, 'border');
-  await page.evaluate(() => window.__piecework.Tools.arrange('color'));
+  await finish(page, 14);
+  await page.evaluate(() => { const T = window.__piecework.Trays; T.toggle(true); T.act('color'); for (const g of window.__piecework.Game.pz.inTray(1).slice(0, 4)) T.putOut(g); });
+  await page.keyboard.press('0');
   await settle(page, 900);
   await shot(page, 'trays.jpg');
+  await page.evaluate(() => window.__piecework.Trays.toggle(false));
 
   // finished: solve everything and let the finish card appear.
   await create(page, opts({ photo: 'wanderer-above-the-sea-of-fog', N: 100, rotation: 'none', seed: 3 }));
@@ -123,7 +129,7 @@ const shot = (page, name, extra = {}) => page.screenshot({ path: OUT + name, typ
   await page.context().close();
 }
 
-// ── Cut styles: one half-built puzzle per style in zen mode, then a 3 × 2 contact sheet ────────
+// ── Cut styles: one half-built puzzle per style in zen mode, then a 4 × 2 contact sheet ────────
 {
   const page = await open({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1 });
   await page.evaluate(() => window.__piecework.UI.toggleZen());
@@ -135,22 +141,25 @@ const shot = (page, name, extra = {}) => page.screenshot({ path: OUT + name, typ
     ['square', 'Square', { photo: 'machu-picchu' }],
     ['hex', 'Hexagon', { photo: 'girl-with-a-pearl-earring' }],
     ['triangle', 'Triangle', { sample: 'mandala-3', aspect: 1.5 }],
+    ['mixed', 'Mixed', { photo: 'toucan' }],
+    ['mixed', 'Mixed, close up', { photo: 'leaf-garland' }, 4],
   ];
   const tiles = [];
-  for (const [cut, label, src] of CUTS) {
+  for (const [cut, label, src, zoom = 0] of CUTS) {
     const o = opts({ ...src, cut, N: 48, rotation: 'none', seed: 21 });
     await create(page, o);
     await finish(page, Math.round(o.N * 0.55));
     await page.keyboard.press('0'); // 0 = fit everything on screen
+    for (let i = 0; i < zoom; i++) await page.keyboard.press('Equal');
     await settle(page, 500);
     const png = await page.screenshot({ type: 'png' });
     tiles.push({ label, note: `${o.N} pieces · ${o.name}`, src: 'data:image/png;base64,' + png.toString('base64') });
   }
-  // Lay the six tiles out on a plain page and photograph that page.
-  const sheet = await (await browser.newContext({ viewport: { width: 1500, height: 700 }, deviceScaleFactor: 2 })).newPage();
+  // Lay the eight tiles out on a plain page and photograph that page.
+  const sheet = await (await browser.newContext({ viewport: { width: 1800, height: 700 }, deviceScaleFactor: 2 })).newPage();
   await sheet.setContent(`<!doctype html><style>
     body { margin: 0; padding: 18px; background: #1d2a26; font: 15px/1.3 system-ui, sans-serif; color: #f2efe6; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
     figure { margin: 0; border-radius: 10px; overflow: hidden; background: #000; }
     img { display: block; width: 100%; }
     figcaption { padding: 8px 12px; background: #26352f; }
@@ -170,6 +179,24 @@ const shot = (page, name, extra = {}) => page.screenshot({ path: OUT + name, typ
   await finish(page, 18);
   await settle(page);
   await shot(page, 'mobile.jpg');
+  await page.context().close();
+}
+
+// ── Kids mode on a tablet: the picture chooser and a puzzle, side by side ──────────────────────
+{
+  const page = await open({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1.5, hasTouch: true });
+  await page.evaluate(() => window.__piecework.Kids.enter().then(() => window.__piecework.Kids.pick()));
+  await page.waitForSelector('#dlgKids[open] .kcard'); await settle(page, 1500);
+  await page.evaluate(() => document.activeElement.blur());
+  const a = await page.screenshot({ type: 'png' });
+  await page.click('.kcard[data-id="kitten-in-a-basket"]'); await ready(page);
+  await finish(page, 5); await page.click('#kHelp'); await settle(page, 900);
+  const b = await page.screenshot({ type: 'png' });
+  const sheet = await (await browser.newContext({ viewport: { width: 1640, height: 640 }, deviceScaleFactor: 1.5 })).newPage();
+  await sheet.setContent(`<!doctype html><style>body { margin: 0; background: #fff; } .g { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } img { display: block; width: 100%; border-radius: 12px; }</style><div class="g">${[a, b].map(x => `<img src="data:image/png;base64,${x.toString('base64')}">`).join('')}</div>`);
+  await sheet.waitForFunction(() => [...document.images].every(i => i.complete));
+  await sheet.locator('.g').screenshot({ path: OUT + 'kids.jpg', type: 'jpeg', quality: 86 });
+  await sheet.context().close();
   await page.context().close();
 }
 

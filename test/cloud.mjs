@@ -36,6 +36,7 @@ const fake = seed => `
 // Device A: an empty browser with the fake account.
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
 await ctx.addInitScript(fake({}));
 const page = await ctx.newPage();
 const errs = []; page.on('pageerror', e => errs.push(String(e)));
@@ -70,6 +71,7 @@ await ctx.close();
 
 // device B: empty browser storage, same account data
 const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+await ctx2.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
 await ctx2.addInitScript(fake(docs));
 // Device B loads uploaded pictures from the host's asset store (/_blob/<id>): serve the bytes saved on A.
 await ctx2.route('**/_blob/**', route => route.fulfill({ status: 200, contentType: blobB64.type, body: Buffer.from(blobB64.b64, 'base64') }));

@@ -23,11 +23,20 @@ server first (`node test/serve.mjs`) and then, in another terminal, `node test/<
 | `gallery.mjs` | the Illustrations tab |
 | `photos.mjs` | the Pictures tab, crops, credits, sprite sheets, a copy without `photos/` |
 | `e2e.mjs` | a whole game with real mouse and keyboard input |
+| `mix.mjs` | variety: no picture twice before all were played, the puzzle of the day, the gallery's marks |
+| `trays.mjs` | trays by mouse, keys and touch; undo, saving, and that nothing leaks out of them |
+| `sessions.mjs` | many puzzles side by side, the same one in two tabs, backup, restore, hostile files |
+| `kids.mjs` | the first-visit question and Kids mode on tablet, phone and laptop |
+| `standalone.mjs` | the single-file edition from disk, offline (skipped without Python 3 and Pillow) |
 | `free.mjs` | any-angle rotation and frameless puzzles |
 | `cloud.mjs` | saving through a host's storage API (as on claude.ai) |
 | `mobile.mjs` | phone layout and touch |
 | `music-live.mjs` | every music style is audible; volume, pause, your own file |
 | `matrix.mjs` | every setting and control, driven through the real interface |
+
+`container.mjs` is not part of the run because it needs Docker: `npm run test:docker` builds the image,
+starts it as `compose.yaml` does and checks the container, its headers and the game in it.
+`helpers.mjs` holds what the newer suites share.
 
 `hash-samples.mjs` is not part of the run: it fingerprints the illustrations before and after a
 change to the drawing code (see its header).

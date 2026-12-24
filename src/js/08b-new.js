@@ -27,7 +27,7 @@ const CATALOGS = {
   // Per tab: its items and families, which option keys hold its family filter, level filter and selection,
   // the words used in text, and how to make a thumbnail.
   photos: { key: 'photos', items: PHOTO_SHOWN, families: PHOTO_FAMILIES, fam: 'pfam', level: 'plevel', sel: 'photoId', noun: 'pictures', search: 'Search pictures', thumb: id => photoThumb(photoById(id)) },
-  samples: { key: 'samples', items: DRAWN, families: DRAWN_FAMILIES, fam: 'fam', level: 'level', sel: 'sampleId', noun: 'illustrations', search: 'Search illustrations', thumb: id => sampleThumb(id) },
+  samples: { key: 'samples', items: Mix.order(DRAWN, 7), families: DRAWN_FAMILIES, fam: 'fam', level: 'level', sel: 'sampleId', noun: 'illustrations', search: 'Search illustrations', thumb: id => sampleThumb(id) },
 };
 // The old storage key, from before the Pictures tab existed.
 const NEW_KEY_V1 = 'piecework:newopts:v1';
@@ -64,6 +64,8 @@ const NewDlg = {
     o.seed = (Math.random() * 2 ** 31) >>> 0;
     this.o = o;
   },
+  // Set preferences from outside the dialog (the first-visit question).
+  prefer(p) { if (!this.o) this.load(); Object.assign(this.o, p); this.save(); },
   // Save the choices (not the seed) for next time.
   save() {
     const { src, photoId, pfam, plevel, sampleId, fam, level, N, cut, tab, irregular, aspect, aspectTouched, rotation, frame } = this.o;
@@ -101,6 +103,8 @@ const NewDlg = {
     q.addEventListener('input', runSearch);
     q.addEventListener('keydown', e => { if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; runSearch.flush(); } if (e.key === 'Enter') { e.preventDefault(); runSearch.flush(); } });
     $('#surprise').addEventListener('click', () => this.surprise());
+    $('#today').addEventListener('click', () => { $('#dlgNew').close(); Game.daily(); });
+    $('#galFresh').addEventListener('click', () => { this.freshOnly = !this.freshOnly; this.renderGallery(); });
     $('#galClear').addEventListener('click', () => this.clearFilters());
     const r = $('#pcRange');
     r.addEventListener('input', () => { this.o.N = v2n(Number(r.value)); this.refresh(); });
@@ -162,6 +166,13 @@ const NewDlg = {
   open() {
     if (!this.o) this.load(); else this.o.seed = (Math.random() * 2 ** 31) >>> 0;
     this.pvGeo = null;
+    // Do not open on a picture that has been played already: suggest one that has not.
+    for (const [key, items] of [['photoId', PHOTO_SHOWN], ['sampleId', DRAWN]]) {
+      const at = items.find(it => it.id === this.o[key]);
+      if (at && Played.has(at)) { const it = Mix.next(items.filter(x => !Played.has(x)).length ? items.filter(x => !Played.has(x)) : items); if (it) this.o[key] = it.id; }
+    }
+    const day = Mix.daily();
+    $('#today').title = `Today’s puzzle: ${day.item ? day.item.name : ''}`;
     const d = $('#dlgNew');
     if (!d.open) d.showModal();
     $('#tabRange').value = this.o.tab; $('#irrRange').value = this.o.irregular; $('#optFrame').checked = this.o.frame;
@@ -226,11 +237,11 @@ const NewDlg = {
   filtered() {
     const o = this.o, C = this.cat(), words = (this.queries[C.key] || '').toLowerCase().split(/\s+/).filter(Boolean);
     const fam = o[C.fam] || 'all', lvl = o[C.level] || 'all';
-    return C.items.filter(s => (fam === 'all' || s.family.id === fam) && (lvl === 'all' || s.level === lvl) &&
+    return C.items.filter(s => (!this.freshOnly || !Played.has(s)) && (fam === 'all' || s.family.id === fam) && (lvl === 'all' || s.level === lvl) &&
       (!words.length || words.every(wd => `${s.name} ${s.family.name} ${s.level} ${s.tags || ''}`.toLowerCase().includes(wd))));
   },
   // Clear the current tab's filters and search.
-  clearFilters() { const C = this.cat(); this.o[C.fam] = 'all'; this.o[C.level] = 'all'; this.queries[C.key] = ''; $('#galSearch').value = ''; this.renderGallery(); },
+  clearFilters() { const C = this.cat(); this.o[C.fam] = 'all'; this.o[C.level] = 'all'; this.queries[C.key] = ''; this.freshOnly = false; $('#galSearch').value = ''; this.renderGallery(); },
   // Rebuild the gallery for the current filters: one button per item, the count line, the empty state,
   // and thumbnails painted lazily as their boxes come near the visible part of the list.
   renderGallery() {
@@ -239,6 +250,10 @@ const NewDlg = {
     for (const b of $$('#lvlSeg button')) b.setAttribute('aria-pressed', String(b.dataset.level === lvl));
     const pressed = $('#famChips .chip[aria-pressed="true"]');
     if (pressed) { const row = $('#famChips'), l = pressed.offsetLeft - row.offsetLeft, r = l + pressed.offsetWidth; if (l < row.scrollLeft + 16 || r > row.scrollLeft + row.clientWidth - 28) row.scrollLeft = l - 40; }
+    $('#galFresh').setAttribute('aria-pressed', String(!!this.freshOnly));
+    // How far the best unfinished puzzle of each picture has got, for the badges.
+    const going = new Map();
+    for (const r of Store.list()) { const k = pictureKey(r.source); if (k && !r.kids && !(r.stats && r.stats.completedAt) && r.progress > 0) going.set(k, Math.max(going.get(k) || 0, r.progress)); }
     const gal = $('#gallery'), list = this.filtered();
     if (this.io) this.io.disconnect();
     this.thumbQ.clear();
@@ -254,6 +269,9 @@ const NewDlg = {
     }, { root: gal, rootMargin: '260px 0px' });
     for (const s of list) {
       const lid = el('div', { class: 'lid', 'data-id': s.id }, el('span', { class: 'lvl', text: s.level }));
+      const at = going.get(itemKey(s)), done = Played.isDone(s);
+      if (at) lid.append(el('span', { class: 'pbadge', text: Math.max(1, Math.round(at * 100)) + '%', title: 'Started: ' + Math.round(at * 100) + '% done' }));
+      else if (done) { const b = el('span', { class: 'pbadge done', title: 'Finished before' }, el('span', { class: 'vh', text: 'Finished before' })); b.insertAdjacentHTML('afterbegin', icon('check')); lid.append(b); }
       const b = el('button', { type: 'button', class: 'box', 'aria-pressed': String(s.id === o[C.sel]), 'data-id': s.id }, lid, el('b', { text: s.name }), el('small', { text: s.family.name }));
       b.addEventListener('click', () => this.select(s.id, false));
       gal.append(b);
@@ -261,8 +279,8 @@ const NewDlg = {
       else this.io.observe(lid);
     }
     const fam = famId === 'all' ? null : C.families.find(f => f.id === famId);
-    const filteredBy = fam || lvl !== 'all' || query;
-    $('#galCount').textContent = filteredBy ? `${list.length} of ${C.items.length} ${C.noun}${fam ? ' · ' + fam.name : ''}${lvl !== 'all' ? ' · ' + lvl : ''}${query ? ` · “${query}”` : ''}` : `${C.items.length} ${C.noun} in ${C.families.length} families`;
+    const filteredBy = fam || lvl !== 'all' || query || this.freshOnly;
+    $('#galCount').textContent = filteredBy ? `${list.length} of ${C.items.length} ${C.noun}${fam ? ' · ' + fam.name : ''}${lvl !== 'all' ? ' · ' + lvl : ''}${query ? ` · “${query}”` : ''}${this.freshOnly ? ' · not played yet' : ''}` : `${C.items.length} ${C.noun} in ${C.families.length} families`;
     $('#galEmpty').hidden = list.length > 0;
     gal.hidden = !list.length;
     const sel = $('.box[aria-pressed="true"]', gal);
@@ -301,10 +319,11 @@ const NewDlg = {
     if (C.key === 'photos') this.preparePhoto();
     this.refresh();
   },
-  // Surprise me: a random other item, from the filtered list when that has more than one.
+  // Surprise me: another item, from the filtered list when that has more than one. Never the same one twice
+  // until all have been shown, and each time something different (02g-mix.js).
   surprise() {
     const C = this.cat(), shown = this.filtered(), pool = (shown.length > 1 ? shown : C.items).filter(s => s.id !== this.o[C.sel]);
-    const s = pool[Math.floor(Math.random() * pool.length)];
+    const s = Mix.next(pool);
     if (s) this.select(s.id, true);
   },
   // The chosen picture: the preview says 'Fetching the photo…' until the full picture has loaded, or
@@ -506,7 +525,7 @@ const NewDlg = {
   },
   // Start: work out the final options and the picture source (a crop is stored as rounded fractions of the
   // picture), save the choices, close the dialog and make the puzzle.
-  start() {
+  async start() {
     const o = this.o;
     if (o.src === 'upload' && !this.upload) { UI.toast('Choose a picture first.'); return; }
     if (o.src === 'photos' && (!this.photo || this.photo.failed)) { UI.toast((this.photo && this.photo.failed) || 'Choose a photo first.', 7000); return; }
@@ -518,6 +537,14 @@ const NewDlg = {
       opts.source = { kind: 'photo', id: ph.id, crop: { x: r(c.x / ph.w), y: r(c.y / ph.h), w: r(c.w / ph.w), h: r(c.h / ph.h) } };
       opts.name = ph.name;
     } else { opts.source = { kind: 'upload' }; opts.name = this.upload.name; opts.upload = this.upload; }
+    opts.goal = o.N;
+    // The same picture is already half done: offer to go on with it. Either way nothing is lost.
+    const had = Store.unfinished(opts.source).find(r => r.progress > 0);
+    if (had) {
+      const ans = await UI.choose('You have already started this one', `“${had.name}” with ${fmtInt(had.params.N)} pieces is ${Math.max(1, Math.round(had.progress * 100))}% done (${fmtAgo(had.updated || had.created)}). Go on with it, or cut a new one? The puzzle you started stays in Saved puzzles.`, 'Go on with it', 'Cut a new one');
+      if (!ans) return;
+      if (ans === 'yes') { this.save(); $('#dlgNew').close(); if (!(Game.rec && Game.rec.id === had.id)) Game.openHere(had); return; }
+    }
     this.save();
     $('#dlgNew').close();
     Game.create(opts);

@@ -25,6 +25,7 @@
       <button class="ib" id="tBox" data-icon="picture" aria-label="Box-top picture (P)" title="Box-top picture · P" aria-pressed="false"></button>
       <button class="ib" id="tGhost" data-icon="ghost" aria-label="Picture in the frame (G)" title="Picture in the frame · G" aria-pressed="false"></button>
       <button class="ib" id="tEdges" data-icon="edges" aria-label="Border pieces only (B)" title="Border pieces only · B" aria-pressed="false"></button>
+      <button class="ib" id="tTrays" data-icon="tray" aria-label="Trays (Y)" title="Trays: put pieces aside · Y" aria-pressed="false"></button>
       <button class="ib" id="tSort" data-icon="sort" aria-label="Sort and spread pieces (T)" title="Sort and spread · T" aria-haspopup="menu"></button>
       <button class="ib" id="tFinish" data-icon="finish" aria-label="Finish for me" title="Finish for me" aria-haspopup="menu"></button>
       <span class="sep" aria-hidden="true"></span>
@@ -49,6 +50,43 @@
       <div class="grip" id="boxGrip" aria-hidden="true"></div>
     </section>
 
+    <!-- Trays (07b-trays.js): tabs, the name and menu of the tray that is showing, and its pieces. -->
+    <aside id="trays" class="float" aria-label="Trays" hidden>
+      <div class="tray-head">
+        <div id="trayTabs" role="tablist" aria-label="Trays"></div>
+        <button type="button" class="ib" id="trayAdd" data-icon="plus" aria-label="Add a tray" title="Add a tray"></button>
+        <button type="button" class="ib" id="trayClose" data-icon="close" aria-label="Close the tray panel" title="Close · Y"></button>
+      </div>
+      <div class="tray-sub">
+        <button type="button" id="trayName" title="Rename this tray"></button>
+        <button type="button" class="ib" id="trayMenu" data-icon="dots" aria-label="Fill or empty this tray" title="Fill or empty this tray" aria-haspopup="menu"></button>
+      </div>
+      <div id="trayList" role="tabpanel" aria-label="Pieces in this tray"></div>
+    </aside>
+
+    <!-- Kids mode (08c-kids.js): big buttons instead of the toolbars, and the finish. -->
+    <nav id="kidsBar" aria-label="Kids mode" hidden>
+      <button type="button" class="kbtn" id="kPics" data-icon="pictures" aria-label="Pictures" title="Pictures"></button>
+      <button type="button" class="kbtn" id="kHelp" data-icon="hint" aria-label="Help me" title="Help me"></button>
+      <button type="button" class="kbtn" id="kPeek" data-icon="eye" aria-label="Show the whole picture" title="Show the whole picture"></button>
+      <button type="button" class="kbtn" id="kSound" aria-label="Sound" title="Sound"></button>
+      <button type="button" class="kexit" data-icon="lock" aria-label="For grown-ups: hold to leave Kids mode" title="For grown-ups: hold to leave Kids mode"></button>
+    </nav>
+    <section id="kidsDone" aria-live="polite" hidden>
+      <b>You did it!</b>
+      <button type="button" class="kbtn" id="kMore" data-icon="pictures" aria-label="Pictures" title="Pictures"></button>
+      <button type="button" class="kbtn go" id="kNext" data-icon="next" aria-label="Next puzzle" title="Next puzzle"></button>
+    </section>
+
+    <!-- Shown when this puzzle was opened in another tab (03b-tabs.js). -->
+    <section id="away" role="alertdialog" aria-labelledby="awayTitle" hidden>
+      <div class="card">
+        <b id="awayTitle">Open in another tab</b>
+        <p>You are playing “<span id="awayName"></span>” in another tab, and it is saved there.</p>
+        <button type="button" class="btn primary" id="awayBack">Play here instead</button>
+      </div>
+    </section>
+
     <!-- Toast messages (filled by UI.toast). -->
     <div id="toasts" role="status" aria-live="polite"></div>
 
@@ -58,7 +96,8 @@
       <p id="doneSub"></p>
       <dl id="doneStats"></dl>
       <div class="row">
-        <button class="btn primary" id="doneNew">New puzzle</button>
+        <button class="btn primary" id="doneNext"><span data-icon="shuffle"></span>Next puzzle</button>
+        <button class="btn" id="doneNew">Pick one</button>
         <button class="btn" id="doneAgain">Cut it again</button>
         <button class="btn" id="doneHide">Admire</button>
       </div>
@@ -77,11 +116,14 @@
   <!-- Popover menus. Main menu: -->
   <div id="menuPop" class="pop" role="menu" hidden>
     <button class="mi" role="menuitem" data-act="new"><span data-icon="plus"></span>New puzzle<span class="k">N</span></button>
+    <button class="mi" role="menuitem" data-act="surprise"><span data-icon="shuffle"></span><span>Surprise me<small>A picture and cut you have not had</small></span></button>
     <button class="mi" role="menuitem" data-act="sessions"><span data-icon="stack"></span>Saved puzzles<span class="k">O</span></button>
     <button class="mi" role="menuitem" data-act="restart"><span data-icon="restart"></span>Reshuffle this puzzle</button>
     <button class="mi" role="menuitem" data-act="export"><span data-icon="download"></span>Export this puzzle</button>
     <hr>
+    <button class="mi" role="menuitem" data-act="kids"><span data-icon="smile"></span>Kids mode</button>
     <button class="mi" role="menuitem" data-act="settings"><span data-icon="sliders"></span>Settings</button>
+    <button class="mi" role="menuitem" data-act="zen"><span data-icon="zen"></span>Hide the controls<span class="k">Z</span></button>
     <button class="mi" role="menuitem" data-act="help"><span data-icon="help"></span>Controls &amp; shortcuts<span class="k">?</span></button>
   </div>
 
@@ -106,6 +148,17 @@
     <button class="mi" role="menuitem" data-sort="shape"><span data-icon="piece"></span><span>Sort by shape<small>Trays by knobs and holes</small></span></button>
     <hr>
     <button class="mi" role="menuitem" data-sort="upright"><span data-icon="cw"></span><span>Turn all pieces upright<small>Counts as an assist</small></span></button>
+  </div>
+
+  <!-- Tray menu: -->
+  <div id="trayPop" class="pop" role="menu" hidden>
+    <h4>This tray</h4>
+    <button class="mi" role="menuitem" data-tray-act="border"><span data-icon="edges"></span><span>Put the border pieces in it<small>Loose corners and edges</small></span></button>
+    <button class="mi" role="menuitem" data-tray-act="all"><span data-icon="tray"></span><span>Clear the table into it<small>Every loose piece</small></span></button>
+    <button class="mi" role="menuitem" data-tray-act="empty"><span data-icon="spread"></span><span>Empty it onto the table<small>Around the frame, without overlaps</small></span></button>
+    <button class="mi" role="menuitem" data-tray-act="remove"><span data-icon="trash"></span><span>Remove it<small>Its pieces go back on the table</small></span></button>
+    <hr>
+    <button class="mi" role="menuitem" data-tray-act="color"><span data-icon="palette"></span><span>Sort by colour, a tray for each<small>Uses the empty trays</small></span></button>
   </div>
 
   <!-- Finish-for-me menu: -->
@@ -135,8 +188,10 @@
           <div id="srcSamples" role="tabpanel" aria-labelledby="srcTabPhotos" style="display:flex;flex-direction:column;min-height:0;flex:1">
             <div class="gal-tools">
               <label class="search"><span data-icon="search"></span><input id="galSearch" type="search" placeholder="Search pictures" aria-label="Search pictures" autocomplete="off" spellcheck="false"></label>
-              <button type="button" class="btn sm" id="surprise" title="Pick a random picture from the ones shown"><span data-icon="sparkle"></span>Surprise me</button>
+              <button type="button" class="btn sm" id="surprise" title="Pick a picture you have not played, from the ones shown"><span data-icon="sparkle"></span>Surprise me</button>
+              <button type="button" class="btn sm" id="today"><span data-icon="day"></span>Today’s puzzle</button>
               <div class="seg sm" id="lvlSeg" role="group" aria-label="Difficulty"></div>
+              <button type="button" class="chip" id="galFresh" aria-pressed="false">Not played yet</button>
             </div>
             <div class="fams chips" id="famChips" role="group" aria-label="Picture families"></div>
             <div class="gal-count" id="galCount" aria-live="polite"></div>
@@ -217,10 +272,11 @@
   <dialog id="dlgSessions" class="sheet narrow" aria-labelledby="sessTitle">
     <div class="sheet-in">
       <div class="sheet-head"><h2 id="sessTitle">Saved puzzles</h2><button class="ib" data-close data-icon="close" aria-label="Close"></button></div>
-      <div class="sheet-body"><div class="sess" id="sessList"></div></div>
+      <div class="sheet-body"><div class="seg sm" id="sessView" role="group" aria-label="Which puzzles" hidden></div><div class="sess" id="sessList"></div></div>
       <div class="sheet-foot">
         <div class="grow store-line" id="storeLine"></div>
-        <label class="btn" for="importIn"><span data-icon="upload"></span>Import</label>
+        <button type="button" class="btn" id="sessBackup" title="Every saved puzzle in one file"><span data-icon="download"></span>Back up all</button>
+        <label class="btn" for="importIn" title="Read an exported puzzle or a backup"><span data-icon="upload"></span>Import</label>
         <input type="file" id="importIn" accept=".json,application/json" class="vh">
         <button class="btn primary" id="sessNew"><span data-icon="plus"></span>New puzzle</button>
       </div>
@@ -241,6 +297,36 @@
     <div class="sheet-in">
       <div class="sheet-head"><h2 id="helpTitle">Controls &amp; shortcuts</h2><button class="ib" data-close data-icon="close" aria-label="Close"></button></div>
       <div class="sheet-body help" id="helpBody"></div>
+    </div>
+  </dialog>
+
+  <!-- First visit: how to play (UI.hello). -->
+  <dialog id="dlgHello" class="sheet narrow" aria-labelledby="helloTitle">
+    <div class="sheet-in">
+      <div class="sheet-body hello">
+        <h2 id="helloTitle" tabindex="-1" autofocus>How would you like to play?</h2>
+        <div class="hello-cards">
+          <button type="button" data-hello="kids"><span data-icon="smile"></span><b>Kids</b><small>Big pieces, 6 to 48. Nothing to read.</small></button>
+          <button type="button" data-hello="relaxed"><span data-icon="cup"></span><b>Relaxed</b><small>About 48 pieces, all the right way up.</small></button>
+          <button type="button" data-hello="classic"><span data-icon="piece"></span><b>Classic</b><small>150 pieces that you turn as well.</small></button>
+        </div>
+        <button type="button" class="btn" data-hello="choose">Choose a picture and size myself</button>
+        <p class="note">You can change all of this later. Every puzzle is saved as you go.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Kids mode: the picture chooser (Kids.pick). -->
+  <dialog id="dlgKids" aria-labelledby="kidsTitle">
+    <div class="kids-in">
+      <header>
+        <button type="button" class="kbtn sm" id="kidsBack" data-icon="close" aria-label="Back to the puzzle" title="Back to the puzzle"></button>
+        <h2 id="kidsTitle">Pick a picture</h2>
+        <span id="kidsStarBox" class="kstars" hidden><span data-icon="star"></span><b id="kidsStars" aria-label="Pictures finished"></b></span>
+        <div id="kidsCounts" role="radiogroup" aria-label="How many pieces"></div>
+        <button type="button" class="kexit" data-icon="lock" aria-label="For grown-ups: hold to leave Kids mode" title="For grown-ups: hold to leave Kids mode"></button>
+      </header>
+      <div id="kidsPics"></div>
     </div>
   </dialog>
 

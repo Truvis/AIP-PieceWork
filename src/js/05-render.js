@@ -49,6 +49,7 @@ function resize() {
   if (oldW && oldH) { R.cam.ox += (R.w - oldW) / 2; R.cam.oy += (R.h - oldH) / 2; }
   R.cache = makeCanvas(cv.width, cv.height); R.cacheCtx = R.cache.getContext('2d', { alpha: false }); R.cacheOK = false;
   R.vignette = null;
+  if (S.kids) Kids.resized();
   requestDraw();
 }
 // Ask for a redraw on the next animation frame. requestDraw also invalidates the cached table;
@@ -63,9 +64,11 @@ const motionOK = () => (S.reduceMotion === 'on' ? false : S.reduceMotion === 'of
 
 // While the camera moves, draw with fast, lower-quality smoothing; redraw in high quality 190 ms after
 // it stops.
-function camMoved() { R.fastUntil = performance.now() + 160; clearTimeout(R.hqT); R.hqT = setTimeout(() => requestDraw(), 190); }
-// Zoom by factor f keeping the table point under the screen point (sx, sy) fixed.
+function camMoved() { Game.dirty = true; R.fastUntil = performance.now() + 160; clearTimeout(R.hqT); R.hqT = setTimeout(() => requestDraw(), 190); }
+// Zoom by factor f keeping the table point under the screen point (sx, sy) fixed. (In Kids mode the view
+// is fixed: everything always stays on screen, so no piece can get lost.)
 function zoomAt(sx, sy, f) {
+  if (S.kids) return;
   camMoved();
   const [wx, wy] = s2w(sx, sy);
   R.cam.z = clamp(R.cam.z * f, 0.01, 14);
@@ -74,17 +77,25 @@ function zoomAt(sx, sy, f) {
   requestDraw();
 }
 // Pan the view by (dx, dy) screen pixels.
-function panBy(dx, dy) { camMoved(); R.cam.ox += dx; R.cam.oy += dy; R.camAnim = null; requestDraw(); }
+function panBy(dx, dy) { if (S.kids) return; camMoved(); R.cam.ox += dx; R.cam.oy += dy; R.camAnim = null; requestDraw(); }
+// How much of each screen edge the controls cover: the two toolbars, the open tray panel, or the big
+// buttons of Kids mode.
+function viewInsets() {
+  if (S.kids) return Kids.insets();
+  const t = Trays.insets();
+  return { top: 64, bottom: 76 + t.bottom, left: 24, right: 24 + t.right };
+}
 // Camera that fits a table box on screen, leaving room for the toolbars at the top and bottom.
 function camFor(box, pad = 0.08) {
   const [x0, y0, x1, y1] = box;
-  const topPad = 64, botPad = 76, side = 24;
-  const aw = Math.max(50, R.w - side * 2), ah = Math.max(50, R.h - topPad - botPad);
+  const { top: topPad, bottom: botPad, left, right } = viewInsets();
+  const aw = Math.max(50, R.w - left - right), ah = Math.max(50, R.h - topPad - botPad);
   const z = clamp(Math.min(aw / ((x1 - x0) * (1 + pad)), ah / ((y1 - y0) * (1 + pad))), 0.01, 14);
-  return { z, ox: side + aw / 2 - ((x0 + x1) / 2) * z, oy: topPad + ah / 2 - ((y0 + y1) / 2) * z };
+  return { z, ox: left + aw / 2 - ((x0 + x1) / 2) * z, oy: topPad + ah / 2 - ((y0 + y1) / 2) * z };
 }
 // Move the camera to c, animated (320 ms) unless motion is reduced.
 function setCam(c, animate) {
+  Game.dirty = true;
   if (animate && motionOK()) { R.camAnim = { from: { ...R.cam }, to: c, t0: performance.now(), dur: 320 }; requestDraw(); }
   else { Object.assign(R.cam, c); R.camAnim = null; requestDraw(); }
 }
@@ -92,7 +103,7 @@ function setCam(c, animate) {
 function fitAll(animate) {
   if (!Game.pz) return;
   let b = [0, 0, Game.pz.W, Game.pz.H];
-  for (const g of Game.pz.groups.values()) { const w = Game.pz.worldBox(g); b = [Math.min(b[0], w[0]), Math.min(b[1], w[1]), Math.max(b[2], w[2]), Math.max(b[3], w[3])]; }
+  for (const g of Game.pz.groups.values()) if (!g.tray) { const w = Game.pz.worldBox(g); b = [Math.min(b[0], w[0]), Math.min(b[1], w[1]), Math.max(b[2], w[2]), Math.max(b[3], w[3])]; }
   setCam(camFor(b, 0.04), animate);
 }
 // Fit the frame (the picture's home area).
@@ -330,7 +341,7 @@ function renderScene(ctx, held) {
   const groups = pz.sorted();
   const vis = [];
   for (const g of groups) {
-    if (held && held.has(g.id)) continue;
+    if (g.tray || (held && held.has(g.id))) continue;
     if (hiddenByFilter(g)) continue;
     if (!intersects(pz.worldBox(g), vb)) continue;
     vis.push(g);
@@ -342,7 +353,7 @@ function renderScene(ctx, held) {
   const now = performance.now();
   for (const f of R.flights) {
     const g = pz.groupOf(f.pids[0]);
-    if (!g || (held && held.has(g.id))) continue;
+    if (!g || g.tray || (held && held.has(g.id))) continue;
     const pose = flightPose(f, now);
     if (!pose) continue;
     if (shadowsOn) drawShadows(ctx, null, pose, pose.lift, f.pids);
@@ -419,7 +430,7 @@ function drawOverlays(ctx, now) {
   const H = Tools.hint;
   if (H.pid != null) {
     const g = pz.groupOf(H.pid);
-    if (g) {
+    if (g && !g.tray) {
       const P = pz.pieces[H.pid], c = pz.w(g, P.cx, P.cy);
       ring(ctx, c, Math.max(P.rad * 1.15, 18 / R.cam.z), mark, now);
       if (H.level >= 2 && H.T) {

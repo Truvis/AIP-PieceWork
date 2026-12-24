@@ -7,7 +7,9 @@
 import { chromium } from 'playwright';
 // --no-sandbox lets Chromium run as root, as it does in containers and CI.
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
-const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
+const page = await ctx.newPage();
 await page.goto((process.env.PIECEWORK_URL || 'http://127.0.0.1:8765/index.html'));
 await page.waitForFunction(() => window.__piecework?.Game.pz && document.getElementById('busy').hidden && window.__piecework.R.sprites);
 // N opens the dialog; the pause lets the gallery thumbnails paint.

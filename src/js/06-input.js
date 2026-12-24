@@ -18,7 +18,7 @@ const Input = {
 
 // How far from its true spot a dropped piece may land and still click into place (a fraction of a piece).
 // Never less than 12 screen pixels, so pieces stay easy to snap when zoomed far out.
-function snapTol() { const f = { tight: 0.15, normal: 0.33, loose: 0.5 }[S.snap] || 0.33; return Math.max(f * Game.pz.cell, 12 / R.cam.z); }
+function snapTol() { const f = S.kids ? 0.6 : { tight: 0.15, normal: 0.33, loose: 0.5 }[S.snap] || 0.33; return Math.max(f * Game.pz.cell, 12 / R.cam.z); }
 // How far (in degrees) a piece may be off its true angle and still snap: exact for quarter turns,
 // more forgiving for free rotation.
 function rotTol() { return Game.pz.p.rotation !== 'free' ? 1 : { tight: 6, normal: 12, loose: 20 }[S.snap] || 12; }
@@ -37,7 +37,7 @@ function hitTest(wx, wy, slop = 0) {
   const groups = pz.sorted();
   for (let i = groups.length - 1; i >= 0; i--) {
     const g = groups[i];
-    if (hiddenByFilter(g)) continue;
+    if (g.tray || hiddenByFilter(g)) continue;
     const b = pz.worldBox(g);
     if (wx < b[0] || wx > b[2] || wy < b[1] || wy > b[3]) continue;
     const [lx, ly] = pz.l(g, wx, wy);
@@ -52,7 +52,7 @@ function hitTest(wx, wy, slop = 0) {
   let best = null;
   for (let i = groups.length - 1; i >= 0; i--) {
     const g = groups[i];
-    if (g.locked || hiddenByFilter(g)) continue;
+    if (g.locked || g.tray || hiddenByFilter(g)) continue;
     const b = pz.worldBox(g);
     if (wx < b[0] - slop || wx > b[2] + slop || wy < b[1] - slop || wy > b[3] + slop) continue;
     for (const pid of g.pieces) {
@@ -131,10 +131,20 @@ function mouseDown(pt, e) {
 // twist to turn the held piece, or a pinch to zoom. Further fingers are ignored.
 function touchDown(pt) {
   const n = Input.pointers.size;
-  if (n === 1) {
-    if (Input.held && Input.held.sticky) { pt.mode = 'placeTap'; return; }
+  // Kids mode: there is no pinching or twisting, and a resting palm must not stop the other hand, so any
+  // finger may pick up a piece while none is held.
+  if (S.kids && n > 1 && Input.held && !Input.held.sticky) { pt.mode = 'ignore'; return; }
+  if (n === 1 || S.kids) {
+    if (Input.held && Input.held.sticky) {
+      // Kids mode: tapping another piece means 'that one instead', not 'put this one there'.
+      if (S.kids) {
+        const [wx, wy] = s2w(pt.x, pt.y), hit = hitTest(wx, wy);
+        if (hit && !hit.g.locked && !Input.held.groups.includes(hit.g)) { dropHeld(); pt.mode = 'tpress'; pt.hit = hit; return; }
+      }
+      pt.mode = 'placeTap'; return;
+    }
     const [wx, wy] = s2w(pt.x, pt.y);
-    const hit = hitTest(wx, wy, 16 / R.cam.z);
+    const hit = hitTest(wx, wy, (S.kids ? 34 : 16) / R.cam.z);
     if (hit && !hit.g.locked) { pt.mode = 'tpress'; pt.hit = hit; }
     else pt.mode = 'panPress';
     return;
@@ -173,7 +183,7 @@ function onMove(e) {
       if (pt.moved) startDrag(pt, false);
       break;
     case 'tpress':
-      if (pt.moved) { if (S.touchPickup === 'drag') startDrag(pt, false); else { pt.mode = 'pan'; panBy(x - pt.sx, y - pt.sy); } }
+      if (pt.moved) { if (S.touchPickup === 'drag' || S.kids) startDrag(pt, false); else { pt.mode = 'pan'; panBy(x - pt.sx, y - pt.sy); } }
       break;
     case 'drag': moveHeldTo(x, y); break;
     case 'panPress': if (pt.moved) { pt.mode = 'pan'; panBy(x - pt.sx, y - pt.sy); } break;
@@ -293,7 +303,7 @@ function clickPiece(g, pt) {
 // Add a group to the selection or take it out (Ctrl / ⌘ + click).
 function toggleSel(id) { if (Input.sel.has(id)) Input.sel.delete(id); else Input.sel.add(id); Input.focus = id; UI.updateRotPad(); }
 // The selected groups that still exist (following merges) and are not locked.
-function selGroups() { const pz = Game.pz, out = []; for (const id of Input.sel) { const g = pz.groups.get(pz.resolveId(id)); if (g && !g.locked && !out.includes(g)) out.push(g); } return out; }
+function selGroups() { const pz = Game.pz, out = []; for (const id of Input.sel) { const g = pz.groups.get(pz.resolveId(id)); if (g && !g.locked && !g.tray && !out.includes(g)) out.push(g); } return out; }
 // Select every loose group whose centre lies inside the band (Shift adds to the selection).
 function finishBand(e) {
   const b = Input.band;
@@ -302,7 +312,7 @@ function finishBand(e) {
   const [ax, ay] = s2w(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1)), [bx, by] = s2w(Math.max(b.x0, b.x1), Math.max(b.y0, b.y1));
   if (!e.shiftKey && S.emptyDrag === 'select') Input.sel.clear();
   for (const g of Game.pz.groups.values()) {
-    if (g.locked || hiddenByFilter(g)) continue;
+    if (g.locked || g.tray || hiddenByFilter(g)) continue;
     const [cx, cy] = Game.pz.center(g);
     if (cx >= ax && cx <= bx && cy >= ay && cy <= by) Input.sel.add(g.id);
   }
@@ -357,6 +367,7 @@ function moveHeldTo(x, y) {
   H.last = [wx, wy];
   H.screen = [x, y];
   for (const g of H.groups) Game.pz.move(g, dx, dy);
+  Trays.hover(Trays.at(x, y));
   updatePreview();
   requestOverlay();
 }
@@ -368,12 +379,17 @@ function updatePreview() {
   const g = H.groups[0], best = Game.pz.findSnap(g, snapTol(), rotTol(), Game.pz.p.frame && S.snapFrame);
   if (best) Input.preview = { g, T: best.h ? { x: best.h.x, y: best.h.y, r: best.h.r } : { x: 0, y: 0, r: 0 } };
 }
-// Let go: snap what was held if it fits, count the move and save.
-function dropHeld() {
+// Let go: snap what was held if it fits, count the move and save. Over a tray (or with a tray's number
+// given) the pieces go into it instead.
+function dropHeld(tray) {
   const H = Input.held;
   if (!H) return;
   Input.held = null; Input.preview = null; Input.autoPanActive = false;
   R.cacheOK = false;
+  tray = tray || (H.screen ? Trays.at(H.screen[0], H.screen[1]) : 0);
+  Trays.hover(0);
+  if (tray) { Game.stats.moves++; Trays.put(H.groups, tray, false); setCursorForHover(); return; }
+  if (S.kids) Kids.keepInView(H.groups);
   const joined = settle(H.groups);
   Game.stats.moves++;
   setCursorForHover();
@@ -458,17 +474,22 @@ function endTwist() {
   updatePreview();
   requestDraw();
 }
-// Turn by keyboard: what is held, else the hovered group (or the selection it is part of), else the
-// selection, else the focused group.
-function turnKey(dir) {
+// What a key press means when nothing is held: the hovered group (or the selection it is part of), else
+// the selection, else the focused group.
+function targetGroups() {
   const pz = Game.pz;
-  if (!pz) return;
-  if (Input.held) { turnHeld(dir); return; }
   let groups = [];
   if (Input.hover != null && pz.groups.has(Input.hover) && !Input.touchMode) groups = Input.sel.has(Input.hover) ? selGroups() : [pz.groups.get(Input.hover)];
   else if (Input.sel.size) groups = selGroups();
   else if (Input.focus != null) { const id = pz.resolveId(Input.focus); if (id != null) groups = [pz.groups.get(id)]; }
-  groups = groups.filter(g => g && !g.locked);
+  return groups.filter(g => g && !g.locked && !g.tray);
+}
+// Turn by keyboard: what is held, else the groups the key press means.
+function turnKey(dir) {
+  const pz = Game.pz;
+  if (!pz) return;
+  if (Input.held) { turnHeld(dir); return; }
+  const groups = targetGroups();
   if (!groups.length) { UI.toast('Point at a piece, or click one, then turn it.'); return; }
   const pivot = S.rotPivot === 'pointer' && Input.lastPos && groups.length === 1 && Input.hover === groups[0].id ? s2w(Input.lastPos[0], Input.lastPos[1]) : null;
   turnGroups(groups, dir, pivot);
@@ -481,6 +502,7 @@ Input.autoPanTick = () => {
   Input.autoPanActive = false;
   if (!H || !H.screen) return;
   const [x, y] = H.screen, e = 28, max = 16;
+  if (S.kids || Trays.at(x, y)) return;
   let dx = 0, dy = 0;
   if (x < e) dx = (e - x) / e * max; else if (x > R.w - e) dx = -(x - (R.w - e)) / e * max;
   if (y < e) dy = (e - y) / e * max; else if (y > R.h - e) dy = -(y - (R.h - e)) / e * max;
@@ -518,7 +540,11 @@ function onKey(e) {
   const pz = Game.pz;
   const k = e.code;
   if (UI.keyListen) return;
+  if (Game.away) return;
   if (Game.pz) Game.userActed();
+  // Kids mode has no shortcuts except help and putting a piece back.
+  if (S.kids && !['KeyH', 'Escape'].includes(k)) return;
+  if (S.kids && k === 'KeyH') { Kids.help(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'KeyZ') { e.preventDefault(); Tools.undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === 'Space') { if (!Input.space) { Input.space = true; setCursor('pan'); } e.preventDefault(); return; }
@@ -532,6 +558,8 @@ function onKey(e) {
     case 'KeyG': UI.toggleGhost(); break;
     case 'KeyB': UI.toggleEdges(); break;
     case 'KeyT': Tools.arrange('spread'); break;
+    case 'KeyY': Trays.toggle(); break;
+    case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Digit5': case 'Digit6': Trays.key(Number(k.slice(5))); break;
     case 'KeyF': e.shiftKey ? fitFrame(true) : fitAll(true); break;
     case 'KeyZ': UI.toggleZen(); break;
     case 'KeyN': UI.openNew(); break;

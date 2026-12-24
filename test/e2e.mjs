@@ -20,6 +20,7 @@ const check = (name, ok, detail = '') => { results.push([ok ? 'PASS' : 'FAIL', n
 // One desktop-sized window. --no-sandbox lets Chromium run as root, as it does in containers and CI.
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
 const page = await ctx.newPage();
 // Console errors fail the last check. Messages about a 404 are ignored: they report a file the server
 // lacks, not a fault in the game's code.

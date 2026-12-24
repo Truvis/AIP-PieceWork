@@ -1,0 +1,11 @@
+# Only what the Dockerfile needs goes to the build; everything else (git history, tests, local files that
+# might hold something private) stays out by default.
+*
+!build.mjs
+!src
+!fonts
+!photos
+!docker
+!CREDITS.md
+!LICENSE
+!LICENSES

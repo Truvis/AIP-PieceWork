@@ -1,0 +1,43 @@
+# docker/nginx.conf.template: the web server's configuration. docker/nginx-conf.mjs replaces the placeholder
+# (in the policy below) with the fingerprint of the game's one script while the image is built.
+
+# How long browsers may keep a file: the page is checked on every visit, pictures are kept for 30 days
+# (the thumbnail sheets carry their version in the address).
+map $uri $piecework_cache {
+    default               "no-cache";
+    ~^/photos/.+\.jpg$    "public, max-age=2592000";
+}
+
+server {
+    # (IPv4 only on purpose: with an IPv6 line nginx refuses to start on hosts that have IPv6 switched off,
+    # and Docker's published port reaches the container over IPv4 in any case.)
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+    # Relative redirects, so any port mapping or reverse proxy in front works.
+    absolute_redirect off;
+
+    # Read-only files: nothing to send here.
+    client_max_body_size 1k;
+    if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+
+    # Defence in depth. The page runs exactly one script, the one built into the image, and may load only
+    # its own pictures; it can send nothing to any other server. (style-src needs 'unsafe-inline' because
+    # the page positions its panels with inline styles.)
+    add_header Content-Security-Policy "default-src 'none'; script-src '__SCRIPT_HASH__'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Cache-Control $piecework_cache always;
+
+    gzip on;
+    gzip_types text/css application/javascript text/markdown text/plain;
+    gzip_min_length 1024;
+
+    location / { try_files $uri $uri/ =404; }
+    location ~ /\. { return 404; }
+    location ~ \.md$ { default_type "text/plain; charset=utf-8"; types { } }
+    location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
+}

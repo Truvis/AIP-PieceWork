@@ -9,8 +9,9 @@
    devices. Uploaded pictures go to the artifact's asset store when the viewer
    may upload there; otherwise they stay on this device. */
 
-// localStorage keys: the settings object, and the id of the puzzle played last.
-const SETTINGS_KEY = 'piecework:settings:v1', LAST_KEY = 'piecework:last';
+// localStorage keys: the settings object, and the id of the puzzle played last. TAB_KEY is in
+// sessionStorage: the puzzle of this particular tab, so reloading one of several tabs brings back its own.
+const SETTINGS_KEY = 'piecework:settings:v1', LAST_KEY = 'piecework:last', TAB_KEY = 'piecework:tab';
 // Every setting and its default. Saved settings are merged over these, so a setting added in a later
 // version simply starts at its default. The Settings dialog (08-ui.js) labels and explains each one.
 const DEFAULT_SETTINGS = {
@@ -23,6 +24,10 @@ const DEFAULT_SETTINGS = {
   edges: 'subtle', shadows: true, frameOutline: true, ghost: 0, showTimer: true,
   reduceMotion: 'system', hintPan: true, sound: true, volume: 0.6,
   music: 'off', musicVolume: 0.5, musicLast: 'pads', musicOwnName: '',
+  // The tray panel is open; Kids mode is on; kidsN = the piece count picked last in Kids mode; adult = the
+  // settings Kids mode replaced, put back when it ends (08c-kids.js).
+  // mixCuts = Next puzzle also picks another cut style.
+  traysOpen: false, mixCuts: true, kids: false, kidsN: 12, adult: null,
   // To change a default for people who already saved settings, bump settingsRev and add a migration
   // to loadSettings below.
   settingsRev: 2,
@@ -41,6 +46,9 @@ function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringi
 // localStorage get and set that never throw; setting null removes the key.
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked */ } };
+
+const ssGet = k => { try { return sessionStorage.getItem(k); } catch { return null; } };
+const ssSet = (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* storage blocked */ } };
 
 // Reject with Error(label) if promise p has not settled within ms milliseconds.
 const withTimeout = (p, ms, label = 'timeout') => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(label)), ms))]);
@@ -192,6 +200,8 @@ const Store = {
   async refresh() {
     let local = [];
     try { local = (await Local.all()) || []; } catch { local = []; }
+    // A puzzle deleted in another tab is gone here too (never the one on the table, which is about to be saved).
+    if (local.length) { const ids = new Set(local.map(r => r && r.id)); for (const id of [...this.index.keys()]) if (!ids.has(id) && !(Game.rec && Game.rec.id === id)) this.index.delete(id); }
     for (const r of local) if (r && r.id) this.index.set(r.id, r);
     const remote = await cloudList();
     for (const r of remote) {
@@ -209,6 +219,15 @@ const Store = {
   async get(id) {
     if (this.index.has(id)) return this.index.get(id);
     try { const r = await Local.get(id); if (r) this.index.set(id, r); return r || null; } catch { return null; }
+  },
+  // The copy on disk, past the index: another tab may have saved a newer one since this tab last looked.
+  async fresh(id) {
+    try { const r = await Local.get(id); if (r) this.index.set(id, r); return r || null; } catch { return this.index.get(id) || null; }
+  },
+  // Unfinished puzzles made from the same picture, most recently played first.
+  unfinished(src, kids = false) {
+    const key = pictureKey(src);
+    return key ? this.list().filter(r => !!r.kids === kids && pictureKey(r.source) === key && !(r.stats && r.stats.completedAt)) : [];
   },
   // Save a puzzle locally and, unless cloud is false, queue it for sync.
   async put(rec, { cloud = true } = {}) {
@@ -258,7 +277,7 @@ const Store = {
     if (Cloud.state === 'on') return { on: true, text: Cloud.note || 'Saved to your account and this browser. Progress follows you to other devices.' };
     if (Cloud.state === 'connecting') return { on: false, text: 'Connecting to your account…' };
     if (this.mode === 'memory') return { on: false, text: 'This browser view blocks storage. Progress lasts until you close the page; use Export to keep a copy.' };
-    return { on: false, text: 'Saved in this browser. Use Export to move a puzzle to another device.' };
+    return { on: false, text: 'Saved in this browser. Use Export to move one puzzle to another device, or Back up all for every puzzle.' };
   },
 };
 

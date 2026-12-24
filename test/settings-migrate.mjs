@@ -14,6 +14,7 @@ const ok = (n, c, x = '') => { (c ? pass++ : fail++); console.log(c ? 'PASS' : '
 // first load only), read the settings the game ends up with, reload once and read them again.
 async function run(saved) {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
   await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('piecework:settings:v1', s); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(saved));
   const page = await ctx.newPage();
   await page.goto((process.env.PIECEWORK_URL || 'http://127.0.0.1:8765/index.html'));
