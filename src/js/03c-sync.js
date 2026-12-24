@@ -57,8 +57,14 @@ const Sync = {
   // behind the player's back.
   async ask(path, opts = {}, ms = 10000) {
     let res;
-    try { res = await withTimeout(fetch(this.base + path, { cache: 'no-store', credentials: 'same-origin', ...opts, headers: { 'X-Piecework': '1', ...(opts.headers || {}) } }), ms); }
-    catch { throw new SyncError('offline'); }
+    for (let wait = 300; ; wait *= 2) {
+      try { res = await withTimeout(fetch(this.base + path, { cache: 'no-store', credentials: 'same-origin', ...opts, headers: { 'X-Piecework': '1', ...(opts.headers || {}) } }), ms); }
+      catch { throw new SyncError('offline'); }
+      // 429: too many requests at once from this address, which all devices share if there is a proxy in front of
+      // the server. It is there and asks for a little patience, so wait (9 seconds in all) instead of giving up.
+      if (res.status !== 429 || wait > 5000) break;
+      await sleep(wait);
+    }
     if (res.status === 403) throw new SyncError('refused');
     if (res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504) throw new SyncError('offline');
     return res;
@@ -70,8 +76,15 @@ const Sync = {
     if (!res.ok) throw new SyncError('full');
   },
 
-  // What the server has: id → { files, head, orphans }.
+  // What the server has: id → { files, head, orphans }. When a file is deleted at the very moment nginx puts the
+  // list together, it stumbles over it and breaks off. That is no reason to call the server unreachable: ask again.
   async list() {
+    for (let wait = 100; ; wait *= 3) {
+      try { return await this.listOnce(); } catch (e) { if (e.message !== 'offline' || wait > 900) throw e; }
+      await sleep(wait);
+    }
+  },
+  async listOnce() {
     const res = await this.ask('puzzles/');
     if (res.status === 404) return new Map(); // nothing saved yet
     let items = null;

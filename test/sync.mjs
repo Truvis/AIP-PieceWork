@@ -8,6 +8,7 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { AsyncLocalStorage } from 'async_hooks';
 import { fileURLToPath } from 'url';
 import { makeSuite, ready, recId, start } from './helpers.mjs';
 
@@ -44,8 +45,10 @@ function serve() {
 const real = process.env.PIECEWORK_SYNC_URL, here = real ? null : await serve(), url = real || here.url;
 const { check, open, end } = await makeSuite();
 
-// A device = a browser with storage of its own. Rounds run when the test asks for them.
-const device = async (o = {}) => { const d = await open({ url, ...o }); d.page.round = () => d.page.evaluate(() => window.__piecework.Sync.round()); return d; };
+// A device = a browser with storage of its own. Rounds run when the test asks for them. A part's devices are
+// closed when the part is done: they would go on syncing, and slow down the others more and more.
+const partOf = new AsyncLocalStorage();
+const device = async (o = {}) => { const d = await open({ url, ...o }); partOf.getStore()?.push(d.ctx); d.page.round = () => d.page.evaluate(() => window.__piecework.Sync.round()); return d; };
 const G = (page, fn, a) => page.evaluate(fn, a);
 const play = async (page, n) => { await G(page, async n => { const w = window.__piecework; await w.Tools.finish(n); w.Game.userActed(); await w.Game.save(); }, n); };
 const placed = page => G(page, () => window.__piecework.Game.pz.progress().placed);
@@ -159,10 +162,24 @@ async function comeBack() {
     check(`close the page, make ${saves} save(s) elsewhere, come back: one puzzle, no copy`, got === left && await mine(pc) === name && await mine(tab) === name && await placed(pc) === left + saves && await recId(pc) === id, `${left} pieces, then ${got}, now ${await placed(pc)}; ${await mine(pc)}`);
   }
 }
+async function hiccups() {
+  // A server that is there but stumbles now and then: a list that breaks off (nginx does that when a file is
+  // deleted at that moment), one cut in half, an error, and 'too many requests'. None of it may cost the round.
+  const { page: a } = await device(), { ctx, page: b } = await device(); await byHand(b);
+  await start(a, { id: 'planets-8' }); await play(a, 3); await a.round(); const id = await recId(a);
+  const left = { list: ['abort', 'half', 500, 429, 429], file: [429, 429] }, met = [];
+  await ctx.route('**/sync/**', r => {
+    const what = left[r.request().url().endsWith('/puzzles/') ? 'list' : 'file'].shift(); if (!what) return r.continue();
+    met.push(what); if (what === 'abort') return r.abort('connectionreset'); if (what === 'half') return r.fulfill({ contentType: 'application/json', body: '[ { "name":"s_abc' }); return r.fulfill({ status: what });
+  });
+  const ok = [await b.round(), await b.round()];
+  check('a server that stumbles is asked again, and the round goes on', ok.every(Boolean) && met.length === 7 && (await all(b)).some(r => r.id === id), `${ok}; ${met}`);
+}
 async function mystery() {
   // A mystery puzzle stays one on the other devices, and is solved for all of them at once.
   const { page: pc } = await device(), { page: tab } = await device();
-  const prev = await recId(pc); await G(pc, () => { window.__piecework.Game.mystery({ N: 24, cut: 'classic', rotation: 'none', frame: true }); }); await pc.waitForFunction(p => window.__piecework.Game.rec && window.__piecework.Game.rec.id !== p && window.__piecework.Game.rec.mystery && document.getElementById('busy').hidden, prev);
+  const prev = await recId(pc); await G(pc, () => { const w = window.__piecework; w.Game.mystery({ N: 24, cut: 'classic', rotation: 'none', frame: true }, w.drawn().filter(d => /^(bauhaus|tartan)-1$/.test(d.id))); }); // (pictures no other part uses)
+  await pc.waitForFunction(p => window.__piecework.Game.rec && window.__piecework.Game.rec.id !== p && window.__piecework.Game.rec.mystery && document.getElementById('busy').hidden, prev);
   await play(pc, 3); await pc.round(); await tab.round(); const id = await recId(pc);
   const real = await G(pc, () => { const w = window.__piecework, s = w.Game.rec.source; return [...w.photos(), ...w.drawn()].find(x => x.id === s.id).name; });
   await tab.keyboard.press('o'); await tab.waitForSelector('#dlgSessions[open] .sess-item'); await tab.waitForTimeout(300);
@@ -294,8 +311,8 @@ async function without() {
   check('a copy without a server never looks for one', !asked.length && await G(page, () => window.__piecework.Sync.base === null && /Saved in this browser/.test(window.__piecework.Store.describe().text)));
 }
 // Several parts at a time; fewer in Firefox and WebKit, which draw much more slowly without a graphics card.
-const parts = [handOver, together, removal, offline, pictures, hostile, newcomer, kids, without, sameMoment, comeBack, tooLate, mystery];
-const worker = async () => { while (parts.length) await parts.shift()(); };
+const parts = [handOver, together, removal, offline, pictures, hostile, newcomer, kids, without, sameMoment, comeBack, tooLate, mystery, hiccups];
+const worker = async () => { while (parts.length) { const part = parts.shift(), mine = []; await partOf.run(mine, part); for (const ctx of mine) await ctx.close(); } };
 await Promise.all(Array.from({ length: (process.env.BROWSER || 'chromium') === 'chromium' ? 4 : 3 }, worker));
 if (here) { check('no saved file was ever replaced by a different one', !stray.length, stray.slice(0, 3).join(' ')); here.srv.close(); }
 await end();

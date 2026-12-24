@@ -17,7 +17,9 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '../src/js', f), 'utf8');
 const main = read('09-main.js'), check = main.slice(main.indexOf('function checkRecord('), main.indexOf('\n}\n', main.indexOf('function checkRecord(')) + 3);
-const code = new vm.Script(read('00-util.js') + read('01-geometry.js') + read('03c-sync.js') + check + ';globalThis.X = { Sync, sumOf, uid, cleanSeen, within };');
+// (No real clock runs in here: the game's own sleep would never wake up. The devices below bring one that does.)
+const util = read('00-util.js'), awake = util.replace(/^const sleep = .*$/m, ''); if (awake === util) throw new Error('sleep has moved');
+const code = new vm.Script(awake + read('01-geometry.js') + read('03c-sync.js') + check + ';globalThis.X = { Sync, sumOf, uid, cleanSeen, within };');
 // Seeded random numbers (mulberry32), so that a failing run can be repeated by its number.
 const rngOf = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -64,7 +66,7 @@ async function run(seed, log) {
     const sandbox = {
       console, setTimeout: () => 0, clearTimeout() {}, setInterval() {}, location: { host: 'x' }, performance, Math: Object.create(Math, { random: { value: rnd } }), Date: class extends Date { static now() { return clock++; } },
       document: { hidden: false, querySelector: s => (/piecework-sync/.test(s) ? { content: 'sync/' } : { open: false }) }, fetch: fetch_,
-      withTimeout: p => p, sleep: async () => {}, LAST_KEY: 'last', TAB_KEY: 'tab', photoById: () => ({}),
+      withTimeout: p => p, sleep: () => lag(), LAST_KEY: 'last', TAB_KEY: 'tab', photoById: () => ({}),
       lsGet: k => ls.get(k) ?? null, lsSet: (k, v) => (v == null ? ls.delete(k) : ls.set(k, v)), ssSet() {},
       // (like IndexedDB, the disk does one thing after another, in the order asked)
       Local: { all: () => io(() => [...disk.values()].map(clone)), get: id => io(() => (disk.has(id) ? clone(disk.get(id)) : null)), put: r => { const c = clone(r); return io(() => { note('saves', show(c)); disk.set(c.id, c); }); }, del: id => io(() => void disk.delete(id)),
@@ -134,16 +136,20 @@ function rules() {
   is('a proper one is kept', JSON.stringify(c({ [A]: 1, [B]: 2 })) === JSON.stringify({ [A]: 1, [B]: 2 }));
   return bad;
 }
+// If everything waits for something that never comes, Node just ends, without an error. That is a failure.
+let finished = false;
+process.on('exit', code => { if (!finished && !code) { console.log('the model came to a standstill: something waits for ever'); process.exitCode = 1; } });
 (async () => {
   const broken = rules(); if (broken.length) { console.log('the rules are broken:\n' + broken.join('\n')); process.exit(1); }
   const one = process.argv[2] === '--from' ? null : process.argv[2], from = process.argv[2] === '--from' ? Number(process.argv[3]) : 0;
-  if (one) { const r = await run(Number(one), true); console.log(r.bad.join('\n') || 'fine', r.puzzles, 'puzzles'); process.exit(r.bad.length ? 1 : 0); }
+  if (one) { const r = await run(Number(one), true); console.log(r.bad.join('\n') || 'fine', r.puzzles, 'puzzles'); finished = true; process.exit(r.bad.length ? 1 : 0); }
   const t0 = Date.now(), failed = []; let n = 0, m = 0;
   while (Date.now() - t0 < 20000) { const seed = from + ++n, r = await run(seed); m += r.played; if (r.bad.length) failed.push([seed, r.bad]); }
   // (5 is judged over all runs)
   const extra = failed.filter(([, bad]) => bad.every(b => b.startsWith('superfluous'))), rare = extra.length <= Math.max(8, n * 0.03);
   const kinds = {}; for (const [seed, bad] of failed) for (const b of new Set(bad.map(b => b.replace(/^(superfluous).*/s, '$1 copies').replace(/s_\w+|\d+/g, '#').split('\n')[0].slice(0, 70)))) (kinds[b] ||= []).push(seed);
   for (const [k, seeds] of Object.entries(kinds)) console.log(`${String(seeds.length).padStart(4)}  ${k}   seeds ${seeds.slice(0, 5).join(' ')}`);
+  finished = true;
   const wrong = failed.length - extra.length;
   console.log(`${n} random runs, ${m} moves, ${wrong} failing, ${extra.length} with a copy too many (${rare ? 'rare enough' : 'TOO OFTEN'})`);
   process.exit(wrong || !rare ? 1 : 0);
