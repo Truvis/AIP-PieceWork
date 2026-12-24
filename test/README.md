@@ -24,6 +24,7 @@ server first (`node test/serve.mjs`) and then, in another terminal, `node test/<
 | `photos.mjs` | the Pictures tab, crops, credits, sprite sheets, a copy without `photos/` |
 | `e2e.mjs` | a whole game with real mouse and keyboard input |
 | `mix.mjs` | variety: no picture twice before all were played, the puzzle of the day, the gallery's marks |
+| `mystery.mjs` | mystery puzzles: nothing on the page, in a file name or in the gallery gives the picture away; clues, showing it, the finish |
 | `trays.mjs` | trays by mouse, keys and touch; undo, saving, and that nothing leaks out of them |
 | `sessions.mjs` | many puzzles side by side, the same one in two tabs, backup, restore, hostile files |
 | `sync-model.cjs` | the sync rules under random conditions, no browser: devices play, sync, go offline, delete, close and come back at random, and saves get lost or arrive late; no move may be lost, all must end up the same, and copies are made only for real clashes |
@@ -39,7 +40,7 @@ server first (`node test/serve.mjs`) and then, in another terminal, `node test/<
 `browsers.mjs` is not part of the run because it needs more browsers: it plays through everything that matters in
 Chromium, Firefox and WebKit (`npx playwright install firefox webkit`, then `npm run test:browsers`), and
 `tools/old-browsers.sh` runs it in versions from years ago. `BROWSER=firefox` or `BROWSER=webkit` in front of
-`node test/sync.mjs`, `sessions.mjs`, `mix.mjs` or `standalone.mjs` runs those suites there too.
+`node test/sync.mjs`, `sessions.mjs`, `mix.mjs`, `mystery.mjs` or `standalone.mjs` runs those suites there too.
 
 On GitHub all of this runs by itself for every pull request and after every merge into `main`
 (`.github/workflows/test.yml`): every suite in Chromium, the playthrough and the suites named above in Firefox and

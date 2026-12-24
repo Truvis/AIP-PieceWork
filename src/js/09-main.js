@@ -169,7 +169,7 @@ const Game = {
     Tools.undoStack = []; Tools.clearHint(); R.flights = []; R.flash = []; R.cacheOK = false;
     this.reveal = pz.complete ? { t0: performance.now() - 5000 } : null;
     $('#done').hidden = true;
-    Trays.reset(); Trays.layout(); Trays.sync(true); Kids.paint();
+    Trays.reset(); Trays.layout(); Trays.sync(true); Kids.paint(); UI.drawBox();
     if (S.kids && !pz.complete) { Kids.tidy(); fitAll(false); this.dirty = false; }
     if (pz.complete && !S.kids) UI.showDone();
     UI.updateUndo(); UI.updateRotPad(); UI.updateHud();
@@ -192,7 +192,7 @@ const Game = {
     Input.sel.clear(); Input.focus = null; Input.hover = null; Input.held = null; Input.preview = null; Input.band = null;
     Tools.undoStack = []; Tools.hint = { pid: null, level: 0, T: null, at: 0 }; Tools.neighborHi = [];
     R.flights = []; R.flash = []; R.sprites = null; R.shadows = null; R.cacheOK = false;
-    this.reveal = null;
+    this.reveal = null; this.solved = null;
     $('#done').hidden = true;
     Trays.reset(); Kids.stopConfetti();
     UI.updateUndo(); UI.updateHintPip(0); UI.updateRotPad();
@@ -229,7 +229,7 @@ const Game = {
     UI.updateHud();
     lsSet(LAST_KEY, rec.id); ssSet(TAB_KEY, rec.id);
     this.dirty = false;
-    if (fresh) { Played.started(rec.source, p.cut); Mix.began(); await this.save(); UI.toast(`${rec.name}: ${fmtInt(pz.N)} pieces are on the table. Drop pieces near their neighbours to join them.`, 4500); }
+    if (fresh) { Played.started(rec.source, p.cut); Mix.began(); await this.save(); UI.toast(`${rec.name}: ${fmtInt(pz.N)} pieces are on the table. ${isSecret(rec) ? 'What they show is a secret until the last one. Stuck? The picture button has a clue.' : 'Drop pieces near their neighbours to join them.'}`, isSecret(rec) ? 7000 : 4500); }
     if (pz.complete) { this.reveal = { t0: performance.now() - 5000 }; if (S.kids) Kids.paint(); else UI.showDone(); }
     requestDraw();
   },
@@ -241,7 +241,7 @@ const Game = {
   // Resolves true once the new puzzle is on the table. `quiet` skips the failure toast (the caller has a fallback).
   async create(opts, quiet = false) {
     await this.flush();
-    UI.showBusy(opts.source.kind === 'photo' ? 'Fetching the photo' : 'Printing the picture', opts.name);
+    UI.showBusy(opts.mystery ? 'Choosing a picture' : opts.source.kind === 'photo' ? 'Fetching the photo' : 'Printing the picture', opts.name);
     await nextFrame(); await nextFrame();
     try {
       const [W, H] = workingSize(opts.N, opts.aspect);
@@ -256,8 +256,8 @@ const Game = {
         params: { W, H, cut: opts.cut, cols: opts.cols, rows: opts.rows, N: opts.N, seed: opts.seed >>> 0, tab: opts.tab, irregular: opts.irregular, rotation: opts.rotation, frame: !!opts.frame },
         state: null, stats: newStats(), progress: 0,
         // goal = the piece count asked for (a cut only comes close to it); kids = made in Kids mode;
-        // day = the day number of a puzzle of the day.
-        goal: opts.goal || opts.N, ...(opts.kids ? { kids: true } : {}), ...(opts.day ? { day: opts.day } : {}),
+        // day = the day number of a puzzle of the day; mystery = the picture is a secret (02h-mystery.js).
+        goal: opts.goal || opts.N, ...(opts.kids ? { kids: true } : {}), ...(opts.day ? { day: opts.day } : {}), ...(opts.mystery ? { mystery: true } : {}),
       };
       let blob = null;
       if (opts.source.kind === 'upload') {
@@ -298,6 +298,29 @@ const Game = {
     const it = Mix.next(pool);
     if (await this.create(pictureOpts(it, o), PHOTO_INDEX.has(it.id))) return true;
     return this.create(pictureOpts(Mix.next(DRAWN), o));
+  },
+  // A puzzle whose picture is a secret: one the player has not had, from `items` or from everything there is. o =
+  // the options chosen in the New puzzle dialog; without them it is made like Next puzzle.
+  async mystery(o = null, items = null) {
+    const photos = await PhotoLib.available(), r = this.rec && !this.rec.kids ? this.rec : null, p = r && r.params;
+    o = o || { N: (r && r.goal) || (p && p.N) || 150, rotation: p ? p.rotation : 'quarter', frame: p ? p.frame : true, cut: S.mixCuts || !p ? Mix.nextCut() : p.cut, ...(p ? { tab: p.tab, irregular: p.irregular } : {}) };
+    // (Today's puzzle would give itself away by being today's.)
+    const fits = list => list.filter(it => it !== Mix.daily().item && (photos || !PHOTO_INDEX.has(it.id)));
+    const pool = items && fits(items).length ? fits(items) : fits(varietyPool(photos, o.N));
+    const make = it => ({ ...pictureOpts(it, o), name: mysteryName(), mystery: true }), it = Mix.next(pool);
+    if (await this.create(make(it), PHOTO_INDEX.has(it.id))) return true;
+    return PHOTO_INDEX.has(it.id) ? this.create(make(Mix.next(DRAWN))) : false;
+  },
+  // The secret is out: solved, or the player wants to see it. From now on it is a puzzle like any other.
+  unveil() {
+    const r = this.rec;
+    if (!r || !r.mystery) return;
+    r.name = unveiledName(r);
+    delete r.mystery; delete r.clues;
+    R.cacheOK = false;
+    UI.updateHud(); UI.drawBox();
+    this.changed(0);
+    requestDraw();
   },
   // The puzzle of the day: the one already begun today, or a new cut of it.
   async daily() {
@@ -354,7 +377,7 @@ const Game = {
     if (!pz) return;
     this.pauseTimer();
     this.layOut(pz, this.rec, makeRng((Date.now() & 0x7fffffff) >>> 0));
-    this.stats = newStats(); this.rec.stats = this.stats; this.reveal = null;
+    this.stats = newStats(); this.rec.stats = this.stats; this.reveal = null; this.solved = null;
     Tools.undoStack = []; Tools.clearHint(); R.flights = []; R.cacheOK = false;
     $('#done').hidden = true;
     UI.updateUndo();
@@ -376,7 +399,9 @@ const Game = {
   complete() {
     const pz = this.pz;
     this.pauseTimer();
+    const wasSecret = !!(this.rec && this.rec.mystery);
     this.stats.completedAt = Date.now();
+    if (wasSecret) { this.solved = pictureFacts(this.rec.source); this.unveil(); }
     Played.finished(this.rec && this.rec.source);
     Trays.layout();
     const g = pz.groups.values().next().value;
@@ -495,6 +520,9 @@ function checkRecord(rec) {
   if (src.kind === 'photo') { if (!photoById(src.id)) throw new Error('This export uses a picture that this version of Piecework does not have.'); }
   else if (src.kind === 'upload') rec.source = { kind: 'upload', img: String(src.img || ''), asset: null };
   else if (src.kind !== 'sample') throw new Error('This export has no picture.');
+  // Only a picture of the game's own can be a secret: it has a name to put back in the end.
+  if (rec.mystery && src.kind !== 'upload') rec.mystery = true; else delete rec.mystery;
+  if (rec.mystery && (rec.clues === 1 || rec.clues === 2)) { /* clues already given */ } else delete rec.clues;
 }
 
 // The pictures Next puzzle chooses from: photographs, paintings and illustrations together. Small puzzles

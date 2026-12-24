@@ -64,9 +64,19 @@ three of them play would be worth more than any further reading.
 **Known limit.** Two centimetres per piece is not possible for many pieces on a phone. Twelve pieces come out
 at about 70 px there, and 48 is offered only on larger screens.
 
+## Mystery puzzles
+
+The picture stays hidden until the last piece is in. Jigsaw Explorer has them with the
+["preview image" switched off](https://jigsawexplorer.com/use-a-jigsaw-puzzle-as-an-escape-room-idea), and boxed ones
+often come with a [sealed envelope holding a hint](https://www.uncommongoods.com/product/murdle-mystery-jigsaw-puzzle).
+[Search excerpts only; the first page refuses automated reading.] No player quote about them was found, for or
+against.
+
+[ASSUMPTION] So ours never force anybody to give up: the picture button has two clues (what kind of picture, then
+its title) and can show the picture after all. They are not in Kids mode, where the picture in the frame is the guide.
+
 ## Left out, and why
 
 - **Playing together at the same time, and accounts.** In Docker, devices share saved puzzles and take turns,
   but two people cannot move pieces on one table at once, and everybody shares one list.
 - **Points, streaks, countdowns.** Calm and accomplishment are what puzzlers name, not competition. [INFERENCE]
-- **Mystery puzzles** (picture hidden until the end). Popular elsewhere and easy to add later.

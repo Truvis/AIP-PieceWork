@@ -241,7 +241,7 @@ const Store = {
   // Unfinished puzzles made from the same picture, most recently played first.
   unfinished(src, kids = false) {
     const key = pictureKey(src);
-    return key ? this.list().filter(r => !!r.kids === kids && pictureKey(r.source) === key && !(r.stats && r.stats.completedAt)) : [];
+    return key ? this.list().filter(r => !!r.kids === kids && pictureKey(r.source) === key && !(r.stats && r.stats.completedAt) && !isSecret(r)) : [];
   },
   // Save a puzzle locally and, unless cloud is false, queue it for sync.
   async put(rec, { cloud = true } = {}) {

@@ -60,6 +60,9 @@ const Played = {
     if (any) this.save();
   },
   has(it) { this.load(); return !!this.seen[itemKey(it)]; },
+  // The same as far as the gallery may tell: the picture of a mystery puzzle must not be the one that has just
+  // been marked as played (unless it had been played before).
+  shows(it) { const k = itemKey(it); return this.has(it) && !(this.seen[k].n <= 1 && Store.list().some(r => isSecret(r) && pictureKey(r.source) === k)); },
   isDone(it) { this.load(); const s = this.seen[itemKey(it)]; return !!(s && s.done); },
 };
 

@@ -145,6 +145,13 @@ body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop, body.zen #tra
 #boxtop header .ib { width: 30px; height: 30px; }
 #boxtop header .ib svg { width: 16px; height: 16px; }
 #boxtop canvas { display: block; width: 100%; height: auto; }
+#boxtop canvas[hidden] { display: none; }
+#boxSecret { display: flex; flex-direction: column; gap: 8px; padding: 4px 14px 16px; text-align: center; }
+#boxSecret[hidden] { display: none; }
+#boxSecret p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+#boxSecret .btn { justify-content: center; }
+.q { font: 700 56px/1.1 var(--display); color: var(--mark); }
+.sess-item .th .q { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font-size: 34px; }
 #boxtop .grip { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--ink) 35%, transparent) 50%, transparent 62%, color-mix(in srgb, var(--ink) 35%, transparent) 62%, transparent 74%); }
 
 /* Toast messages, top centre. They never get in the way of the table: a press goes through them to the piece

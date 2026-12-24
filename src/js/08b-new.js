@@ -103,6 +103,7 @@ const NewDlg = {
     q.addEventListener('input', runSearch);
     q.addEventListener('keydown', e => { if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; runSearch.flush(); } if (e.key === 'Enter') { e.preventDefault(); runSearch.flush(); } });
     $('#surprise').addEventListener('click', () => this.surprise());
+    $('#mystery').addEventListener('click', () => this.mystery());
     $('#today').addEventListener('click', () => { $('#dlgNew').close(); Game.daily(); });
     $('#galFresh').addEventListener('click', () => { this.freshOnly = !this.freshOnly; this.renderGallery(); });
     $('#galClear').addEventListener('click', () => this.clearFilters());
@@ -169,7 +170,7 @@ const NewDlg = {
     // Do not open on a picture that has been played already: suggest one that has not.
     for (const [key, items] of [['photoId', PHOTO_SHOWN], ['sampleId', DRAWN]]) {
       const at = items.find(it => it.id === this.o[key]);
-      if (at && Played.has(at)) { const it = Mix.next(items.filter(x => !Played.has(x)).length ? items.filter(x => !Played.has(x)) : items); if (it) this.o[key] = it.id; }
+      if (at && Played.shows(at)) { const it = Mix.next(items.filter(x => !Played.has(x)).length ? items.filter(x => !Played.has(x)) : items); if (it) this.o[key] = it.id; }
     }
     const day = Mix.daily();
     $('#today').title = `Today’s puzzle: ${day.item ? day.item.name : ''}`;
@@ -237,7 +238,7 @@ const NewDlg = {
   filtered() {
     const o = this.o, C = this.cat(), words = (this.queries[C.key] || '').toLowerCase().split(/\s+/).filter(Boolean);
     const fam = o[C.fam] || 'all', lvl = o[C.level] || 'all';
-    return C.items.filter(s => (!this.freshOnly || !Played.has(s)) && (fam === 'all' || s.family.id === fam) && (lvl === 'all' || s.level === lvl) &&
+    return C.items.filter(s => (!this.freshOnly || !Played.shows(s)) && (fam === 'all' || s.family.id === fam) && (lvl === 'all' || s.level === lvl) &&
       (!words.length || words.every(wd => `${s.name} ${s.family.name} ${s.level} ${s.tags || ''}`.toLowerCase().includes(wd))));
   },
   // Clear the current tab's filters and search.
@@ -253,7 +254,7 @@ const NewDlg = {
     $('#galFresh').setAttribute('aria-pressed', String(!!this.freshOnly));
     // How far the best unfinished puzzle of each picture has got, for the badges.
     const going = new Map();
-    for (const r of Store.list()) { const k = pictureKey(r.source); if (k && !r.kids && !(r.stats && r.stats.completedAt) && r.progress > 0) going.set(k, Math.max(going.get(k) || 0, r.progress)); }
+    for (const r of Store.list()) { const k = pictureKey(r.source); if (k && !r.kids && !(r.stats && r.stats.completedAt) && r.progress > 0 && !isSecret(r)) going.set(k, Math.max(going.get(k) || 0, r.progress)); }
     const gal = $('#gallery'), list = this.filtered();
     if (this.io) this.io.disconnect();
     this.thumbQ.clear();
@@ -325,6 +326,13 @@ const NewDlg = {
     const C = this.cat(), shown = this.filtered(), pool = (shown.length > 1 ? shown : C.items).filter(s => s.id !== this.o[C.sel]);
     const s = Mix.next(pool);
     if (s) this.select(s.id, true);
+  },
+  // Mystery puzzle: one of the pictures shown (not the one in the preview), with the options chosen here.
+  mystery() {
+    const C = this.cat(), shown = this.filtered(), o = this.o, pool = (shown.length > 1 ? shown : C.items).filter(s => s.id !== o[C.sel]);
+    this.save();
+    $('#dlgNew').close();
+    Game.mystery({ N: o.N, cut: o.cut, tab: o.tab, irregular: o.irregular, rotation: o.rotation, frame: o.frame }, pool);
   },
   // The chosen picture: the preview says 'Fetching the photo…' until the full picture has loaded, or
   // explains why it could not be loaded (the Start button stays disabled in that case).

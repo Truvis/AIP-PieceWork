@@ -97,6 +97,7 @@ server {
         limit_req_status 429;
         log_not_found off;
         root /data;
+        # (A file deleted while the list is being made breaks the answer off; the game then asks again.)
         autoindex on;
         autoindex_format json;
     }

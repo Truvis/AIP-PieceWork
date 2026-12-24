@@ -54,6 +54,13 @@
     <section id="boxtop" class="float" aria-label="Box-top picture" hidden>
       <header id="boxHead"><span>Box top</span><button class="ib" id="boxClose" data-icon="close" aria-label="Close box-top picture"></button></header>
       <canvas id="boxCanvas" width="10" height="10"></canvas>
+      <!-- Instead of the picture, in a mystery puzzle (02h-mystery.js). -->
+      <div id="boxSecret" hidden>
+        <span class="q" aria-hidden="true">?</span>
+        <p id="secretText" aria-live="polite"></p>
+        <button type="button" class="btn sm" id="secretClue"><span data-icon="hint"></span><span id="secretClueText">Give me a clue</span></button>
+        <button type="button" class="btn sm" id="secretShow"><span data-icon="eye"></span>Show the picture</button>
+      </div>
       <div class="grip" id="boxGrip" aria-hidden="true"></div>
     </section>
 
@@ -101,9 +108,10 @@
     <section id="done" class="float" aria-live="polite" hidden>
       <h3 id="doneTitle">Finished</h3>
       <p id="doneSub"></p>
+      <p id="doneCredit" class="note" hidden></p>
       <dl id="doneStats"></dl>
       <div class="row">
-        <button class="btn primary" id="doneNext"><span data-icon="shuffle"></span>Next puzzle</button>
+        <button class="btn primary" id="doneNext"><span data-icon="shuffle"></span><span id="doneNextText">Next puzzle</span></button>
         <button class="btn" id="doneNew">Pick one</button>
         <button class="btn" id="doneAgain">Cut it again</button>
         <button class="btn" id="doneHide">Admire</button>
@@ -124,6 +132,7 @@
   <div id="menuPop" class="pop" role="menu" hidden>
     <button class="mi" role="menuitem" data-act="new"><span data-icon="plus"></span>New puzzle<span class="k">N</span></button>
     <button class="mi" role="menuitem" data-act="surprise"><span data-icon="shuffle"></span><span>Surprise me<small>A picture and cut you have not had</small></span></button>
+    <button class="mi" role="menuitem" data-act="mystery"><span data-icon="mystery"></span><span>Mystery puzzle<small>The picture is a secret until the end</small></span></button>
     <button class="mi" role="menuitem" data-act="sessions"><span data-icon="stack"></span>Saved puzzles<span class="k">O</span></button>
     <button class="mi" role="menuitem" data-act="restart"><span data-icon="restart"></span>Reshuffle this puzzle</button>
     <button class="mi" role="menuitem" data-act="export"><span data-icon="download"></span>Export this puzzle</button>
@@ -196,6 +205,7 @@
             <div class="gal-tools">
               <label class="search"><span data-icon="search"></span><input id="galSearch" type="search" placeholder="Search pictures" aria-label="Search pictures" autocomplete="off" spellcheck="false"></label>
               <button type="button" class="btn sm" id="surprise" title="Pick a picture you have not played, from the ones shown"><span data-icon="sparkle"></span>Surprise me</button>
+              <button type="button" class="btn sm" id="mystery" title="Cut one of the pictures shown here without telling which. It is a secret until the last piece is in."><span data-icon="mystery"></span>Mystery</button>
               <button type="button" class="btn sm" id="today"><span data-icon="day"></span>Today’s puzzle</button>
               <div class="seg sm" id="lvlSeg" role="group" aria-label="Difficulty"></div>
               <button type="button" class="chip" id="galFresh" aria-pressed="false">Not played yet</button>
