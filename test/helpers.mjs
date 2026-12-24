@@ -2,19 +2,28 @@
 //
 // makeSuite() starts a browser and returns check() plus open(), which loads the game in a fresh browser
 // context (its own empty storage) and collects page errors; end() reports and sets the exit code.
-import { chromium } from 'playwright';
+// BROWSER=firefox or BROWSER=webkit runs a suite in that browser (npx playwright install firefox webkit). It works
+// for mix, sessions, sync and standalone; trays and kids need Chromium for their real finger input.
+import { createRequire } from 'module';
+const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright'), engine = process.env.BROWSER || 'chromium';
 
 export const URL_ = process.env.PIECEWORK_URL || 'http://127.0.0.1:8765/index.html';
 
 export async function makeSuite() {
   // --no-sandbox lets Chromium run as root, as it does in containers and CI.
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
+  const browser = await pw[engine].launch(engine === 'chromium' ? { executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] } : {});
   const results = [], errs = [];
   const check = (name, ok, detail = '') => { results.push(!!ok); console.log(ok ? 'PASS' : 'FAIL', name, detail === '' ? '' : '· ' + String(detail).slice(0, 220)); };
   // ignore: an error message a test provokes on purpose.
   const watch = (page, ignore) => {
-    page.on('pageerror', e => errs.push('pageerror: ' + (e.stack || e.message)));
-    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text()) && !(ignore && ignore.test(m.text()))) errs.push(m.text()); });
+    page.on('pageerror', e => { if (!(ignore && ignore.test(e.message))) errs.push('pageerror: ' + (e.stack || e.message)); });
+    // (Firefox reports a logged error object as just 'Error', so its message is fetched from the page.)
+    page.on('console', async m => {
+      if (m.type() !== 'error' || /Failed to load resource/.test(m.text())) return;
+      const more = await Promise.all(m.args().map(a => a.evaluate(e => (e && e.stack ? e.message + ' ' + e.stack : String(e))).catch(() => '')));
+      const text = m.text() + ' ' + more.join(' ');
+      if (!(ignore && ignore.test(text))) errs.push(text);
+    });
     return page;
   };
   // hello: false skips the first-visit question. hash: appended to the address. init: script run before the page's own.
@@ -22,8 +31,9 @@ export async function makeSuite() {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...ctxOpts });
     if (!hello) await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } });
     if (init) await ctx.addInitScript(init);
-    // (Fail within seconds, not Playwright's 30: a missing element here never turns up later.)
-    ctx.setDefaultTimeout(8000);
+    // (Fail within seconds, not Playwright's 30: a missing element here never turns up later. The other
+    // engines draw much more slowly without a graphics card, so they get longer.)
+    ctx.setDefaultTimeout(engine === 'chromium' ? 8000 : 25000);
     const page = watch(await ctx.newPage(), ignore);
     await page.goto(url + hash);
     if (wait) await ready(page);

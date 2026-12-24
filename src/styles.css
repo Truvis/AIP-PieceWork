@@ -50,7 +50,9 @@ html, body { height: 100%; }
 body { margin: 0; }
 [hidden] { display: none !important; }
 body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; overflow: hidden; overscroll-behavior: none; }
-#app { position: fixed; inset: 0; overflow: hidden; }
+/* A table is not text: nothing on it can be selected, except in fields and in what is there to be read. */
+#app { position: fixed; inset: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
+#app input, #app .help, #app .note, #app .sess-item h3 { -webkit-user-select: text; user-select: text; }
 /* The table canvas fills the window. touch-action: none gives every touch to the game (06-input.js);
    the cursor classes are set by setCursor(). */
 #table { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; background: #2a5247; }
@@ -64,6 +66,11 @@ button { cursor: pointer; }
 :focus-visible { outline: 2.5px solid var(--mark); outline-offset: 2px; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Shown instead of the game in a browser that is too old, so only the plainest CSS here. */
+#tooOld, #noScript { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; box-sizing: border-box; padding: 12vh 24px 24px; background: #245a4c; color: #fffaf0; font-size: 18px; text-align: center; overflow: auto; }
+#tooOld h1, #noScript h1 { margin: 0 0 16px; font: 400 32px/1.2 Georgia, serif; }
+#tooOld p, #noScript p { max-width: 560px; margin: 0 auto 14px; }
 
 /* chrome layer: lets pointer events fall through to the table */
 #chrome { position: absolute; inset: 0; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -177,6 +184,8 @@ dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
 .sheet { width: min(1120px, calc(100vw - 32px)); height: min(780px, calc(100dvh - 32px)); }
 .sheet.narrow { width: min(640px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
 .sheet-in { height: 100%; max-height: inherit; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+/* (A dialog as high as its content: 100% of that is nothing at all in Safari 15.) */
+.sheet.narrow .sheet-in { height: auto; }
 .sheet-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px 22px; border-bottom: 1px solid var(--line); }
 .sheet-head h2 { margin: 0; font: 400 24px/1.1 var(--display); flex: 1; text-wrap: balance; }
 .sheet-body { overflow: auto; padding: 8px 22px 22px; flex: 1; min-height: 0; }
@@ -214,7 +223,9 @@ dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
 .gal-note[hidden] { display: none; }
 /* A picture thumbnail is one tile of a sprite sheet shown as a background image (02f-photolib.js);
    stripes mark a thumbnail that could not be loaded. */
-.ph { width: 100%; height: 100%; display: block; background-repeat: no-repeat; }
+/* (Pinned to its box: a height of 100% is nothing in older browsers when the box gets its height from
+   aspect-ratio.) */
+.ph { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: block; background-repeat: no-repeat; }
 .lid.noimg { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 6%, transparent) 0 8px, color-mix(in srgb, var(--ink) 11%, transparent) 8px 16px); }
 /* The picture credit under the preview. */
 .note.credit { font-size: 12px; margin-top: -6px; }
@@ -222,10 +233,11 @@ dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
 /* Surprise me flashes the box it chose. */
 .box.flash .lid { animation: boxflash 900ms ease-out; }
 @keyframes boxflash { 0% { transform: scale(1.05); box-shadow: 0 0 0 6px var(--mark); } 100% { transform: none; box-shadow: 0 0 0 3px var(--mark); } }
-/* Gallery grid and its boxes: 3:2 thumbnail, level badge, name and family. */
+/* Gallery grid and its boxes: 3:2 thumbnail, level badge, name and family. (The box is a button, and older
+   browsers do not stretch what is inside a flex button, hence the width of the thumbnail.) */
 .gallery { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; align-content: start; }
 .box { border: 0; padding: 0; background: transparent; text-align: left; display: flex; flex-direction: column; gap: 6px; border-radius: 10px; }
-.box .lid { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 2; background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); max-width: 100%; }
+.box .lid { position: relative; width: 100%; border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 2; background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); max-width: 100%; }
 .box canvas { width: 100%; height: 100%; display: block; }
 .box .lvl { position: absolute; left: 6px; top: 6px; font: 700 10px/1 var(--body); letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 6px; border-radius: 5px; background: rgba(250, 248, 240, 0.92); color: #2a2a26; }
 .box b { font: 400 14px/1.2 var(--display); }
@@ -267,7 +279,7 @@ details.fine[open] summary { margin-bottom: 8px; }
 .sess { display: grid; gap: 10px; }
 .sess-item { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; align-items: center; }
 .sess-item.current { border-color: var(--mark); }
-.sess-item .th { width: 112px; aspect-ratio: 3 / 2; border-radius: 7px; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); max-width: 100%; }
+.sess-item .th { position: relative; width: 112px; aspect-ratio: 3 / 2; border-radius: 7px; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); max-width: 100%; }
 .sess-item .th img, .sess-item .th canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sess-item h3 { margin: 0; font: 400 17px/1.2 var(--display); overflow-wrap: anywhere; }
 .sess-item .meta { font-size: 13px; color: var(--ink-2); }

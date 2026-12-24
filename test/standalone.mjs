@@ -9,18 +9,19 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import { makeSuite, ready, recId, start } from './helpers.mjs';
 
-const FILE = path.resolve('test/out/piecework-standalone.html');
-try { execFileSync('python3', ['-c', 'import PIL'], { stdio: 'ignore' }); } catch { console.log('SKIP: Python 3 with Pillow is not available, so the single file cannot be made here'); process.exit(0); }
-console.log(execFileSync('python3', ['tools/standalone.py', '--count', '50', '--side', '1000', '--out', FILE], { encoding: 'utf8' }).trim());
+const FILE = path.resolve(process.env.PIECEWORK_FILE || 'test/out/piecework-standalone.html');
+if (!process.env.PIECEWORK_FILE) try { execFileSync('python3', ['-c', 'import PIL'], { stdio: 'ignore' }); } catch { console.log('SKIP: Python 3 with Pillow is not available, so the single file cannot be made here'); process.exit(0); }
+if (process.env.PIECEWORK_FILE) console.log('(testing the file that is there)');
+else console.log(execFileSync('python3', ['tools/standalone.py', '--count', '50', '--side', '1000', '--out', FILE], { encoding: 'utf8' }).trim());
 const { check, open, end } = await makeSuite();
-const { page } = await open({ url: pathToFileURL(FILE).href, offline: true, hello: true, wait: false });
+const { page } = await open({ url: pathToFileURL(FILE).href, offline: process.env.BROWSER !== 'webkit', hello: true, wait: false });
 const asked = [];
 page.on('request', r => { if (!/^(blob|data):/.test(r.url()) && r.url().split('#')[0] !== pathToFileURL(FILE).href) asked.push(r.url()); });
 await page.waitForSelector('#dlgHello[open]'); await page.click('[data-hello=classic]'); await ready(page);
 const g = await page.evaluate(() => { const w = window.__piecework; return { src: w.Game.rec.source, w: w.Game.img.width, buckets: new Set(w.Game.pz.pieces.map(p => p.bucket)).size }; });
 check('the first puzzle is a photo from inside the file', g.src.kind === 'photo' && g.src.id === 'tiger-at-rest', JSON.stringify(g));
 check('its pixels are readable from disk, so sorting by colour works', g.buckets >= 3, g.buckets + ' colour groups');
-await page.keyboard.press('n'); await page.waitForSelector('#dlgNew[open]'); await page.waitForTimeout(700);
+await page.keyboard.press('n'); await page.waitForSelector('#dlgNew[open]'); await page.waitForFunction(() => document.querySelectorAll('#gallery .ph').length > 5, null, { timeout: 15000 }).catch(() => {});
 const gal = await page.evaluate(() => { const w = window.__piecework, t = document.querySelector('#gallery .ph'); return { boxes: document.querySelectorAll('#gallery .box').length, bad: document.querySelectorAll('.lid.noimg').length, bg: t && t.style.backgroundImage.slice(0, 9), note: document.getElementById('galNote').hidden, shown: w.photos().length }; });
 check('the gallery offers exactly the pictures it carries, with thumbnails', gal.boxes === 50 && gal.shown === 50 && !gal.bad && gal.bg === 'url("blob' && gal.note, JSON.stringify(gal));
 await page.keyboard.press('Escape');

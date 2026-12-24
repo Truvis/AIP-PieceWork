@@ -26,5 +26,20 @@ console.log(info);
 await page.waitForTimeout(600);
 await page.screenshot({ path: 'test/out/smoke-desktop.png' });
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
+// A browser that is too old must say so instead of showing an empty table: once for one that cannot even read
+// the script (a line of nonsense stands in for syntax it does not know), once for one that lacks a feature.
+const html = await (await fetch(url)).text();
+for (const [what, body, init] of [
+  ['cannot read the script', html.replace('<script type="module">', '<script type="module">\n@@ syntax of the future;'), null],
+  ['has no <dialog>', html, () => { delete window.HTMLDialogElement; }],
+  ['can do everything', html, null],
+]) {
+  const c = await browser.newContext(); if (init) await c.addInitScript(init);
+  const p = await c.newPage(); await p.route('**/index.html', r => r.fulfill({ contentType: 'text/html', body })); await p.goto(url); await p.waitForTimeout(600);
+  const said = await p.isVisible('#tooOld'), right = said === (what !== 'can do everything');
+  console.log(right ? 'PASS' : 'FAIL', `a browser that ${what} is ${said ? 'told that it is too old' : 'left alone'}`);
+  if (!right) process.exitCode = 1;
+  await c.close();
+}
 await browser.close();
-process.exitCode = errs.length ? 1 : 0;
+process.exitCode = errs.length || process.exitCode ? 1 : 0;

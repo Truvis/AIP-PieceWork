@@ -17,7 +17,7 @@ server first (`node test/serve.mjs`) and then, in another terminal, `node test/<
 | Suite | What it checks |
 |---|---|
 | `geom.test.cjs` | cut geometry for every style, size and seed (no browser) |
-| `smoke.mjs` | the page loads with a puzzle and logs no errors |
+| `smoke.mjs` | the page loads with a puzzle and logs no errors; a browser that is too old is told so |
 | `offline.mjs` | nothing is ever loaded from another server; `index.html` alone works offline |
 | `settings-migrate.mjs` | old saved settings are upgraded safely |
 | `gallery.mjs` | the Illustrations tab |
@@ -35,6 +35,11 @@ server first (`node test/serve.mjs`) and then, in another terminal, `node test/<
 | `mobile.mjs` | phone layout and touch |
 | `music-live.mjs` | every music style is audible; volume, pause, your own file |
 | `matrix.mjs` | every setting and control, driven through the real interface |
+
+`browsers.mjs` is not part of the run because it needs more browsers: it plays through everything that matters in
+Chromium, Firefox and WebKit (`npx playwright install firefox webkit`, then `npm run test:browsers`), and
+`tools/old-browsers.sh` runs it in versions from years ago. `BROWSER=firefox` or `BROWSER=webkit` in front of
+`node test/sync.mjs`, `sessions.mjs`, `mix.mjs` or `standalone.mjs` runs those suites there too.
 
 `container.mjs` is not part of the run because it needs Docker: `npm run test:docker` builds the image,
 starts it as `compose.yaml` does and checks the container, its headers, the game in it, who may reach the saved

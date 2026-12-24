@@ -130,6 +130,23 @@ async function shapes() {
     }
   }
 }
+async function many() {
+  // The layout for children over many random cuts: no piece may touch another or the frame, whatever the shapes.
+  const { page } = await open();
+  const r = await page.evaluate(() => {
+    const w = window.__piecework, P = w.Game.pz.constructor, out = { n: 0, touch: 0, loose: 9 };
+    for (const cut of ['classic', 'organic', 'mixed']) for (const [cols, rows] of [[3, 2], [4, 3], [6, 4], [8, 6]]) for (let seed = 1; seed <= 25; seed++) {
+      const W = 1200, H = 800, geo = w.buildCut({ cut, W, H, cols, rows, seed: seed * 7919, tab: 0.1, irregular: 0.5 }), z = new P({ W, H, cols, rows, cut, rotation: 'none', frame: true }, geo), rng = w.makeRng(seed);
+      z.scatter(rng); z.besideFrame(rng, [0.46, 1.33, 2.1][seed % 3]);
+      const bx = z.singles().map(g => { const b = [1e9, 1e9, -1e9, -1e9]; for (const q of w.loopPolyline(z.pieces[g.pieces[0]].loop, z.edges, 10)) { const [x, y] = z.w(g, q[0], q[1]); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; });
+      out.n++; const all = [...bx, [0, 0, W, H]]; let bad = bx.length !== cols * rows;
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (all[i][0] < all[j][2] && all[i][2] > all[j][0] && all[i][1] < all[j][3] && all[i][3] > all[j][1]) bad = true;
+      if (bad) out.touch++;
+    }
+    return out;
+  });
+  check('in 300 random cuts no loose piece touches another or the frame', r.n === 300 && r.touch === 0, JSON.stringify(r));
+}
 async function under() {
   // A message lying over the table must not swallow the press on the piece underneath it.
   const { page } = await open();
@@ -149,5 +166,5 @@ async function mouse() {
   await page.mouse.click(a.x, a.y); await page.mouse.move(h[0], h[1], { steps: 5 }); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(150);
   check('mouse: click, then click the place, works too', (await piece(page, 6)).home);
 }
-await Promise.all([firstVisit(), tablet(), shapes(), mouse(), under()]);
+await Promise.all([firstVisit(), tablet(), shapes(), mouse(), under(), many()]);
 await end();

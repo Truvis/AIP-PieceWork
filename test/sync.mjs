@@ -85,11 +85,13 @@ async function together() {
   // The blind send of a page being closed: siblings on the server, resolved by whoever comes next.
   await openRec(b, await recId(a)); await a.round(); await b.round();
   const same = await recId(a); await play(a, 2); await play(b, 3); const pa = await placed(a), pb = await placed(b);
+  // (watched on the wire: by the time one could look, a round may have sorted it out already)
+  const from = await G(a, () => window.__piecework.Game.rec.sync.base.split('.')[1]), sent = new Set();
+  for (const p of [a, b]) p.on('request', r => { if (r.method() === 'PUT' && r.url().includes(`/${same}.`) && r.url().endsWith(`.${from}.json`)) sent.add(r.url()); });
   await G(a, () => window.__piecework.Sync.last()); await G(b, () => window.__piecework.Sync.last()); await a.waitForTimeout(400);
-  const n = (await files(a, same)).length;
   const { page: c } = await device(); await c.round(); await c.round(); await Promise.all([a.round(), b.round()]); await a.round(); await b.round(); await a.round(); await b.round();
   const lists = await Promise.all([a, b, c].map(async p => JSON.stringify((await all(p)).map(r => r.id).sort())));
-  check('two saves sent blindly at closing time end the same way', n >= 2 && new Set(lists).size === 1 && await placed(a) === pa && await placed(b) === pb && await recId(a) !== await recId(b), `${n} files; tables ${await placed(a)}/${pa}, ${await placed(b)}/${pb}`);
+  check('two saves sent blindly at closing time end the same way', sent.size === 2 && new Set(lists).size === 1 && await placed(a) === pa && await placed(b) === pb && await recId(a) !== await recId(b), `${sent.size} sent from the same version; tables ${await placed(a)}/${pa}, ${await placed(b)}/${pb}`);
   // The device that lost had even moved on before it heard of it.
   await openRec(b, await recId(a)); await b.round(); await a.round();
   const count = async p => (await all(p)).filter(r => /^Jewel Box/.test(r.name)).length, had = await count(a);
@@ -115,7 +117,8 @@ async function removal() {
   check('a puzzle deleted here but played on there is not lost', (await all(a)).some(r => r.id === keep) && await placed(b) >= 7);
 }
 async function offline() {
-  const { ctx, page: a } = await device(), { page: b } = await device();
+  // (WebKit logs a request cut off by leaving the page as an 'access control' error)
+  const { ctx, page: a } = await device({ ignore: /access control checks/ }), { page: b } = await device();
   await start(a, { id: 'village-1' }); await play(a, 2); await a.round();
   await ctx.route('**/sync/**', r => r.abort());
   await play(a, 6); const n = await placed(a), id = await recId(a);
@@ -171,6 +174,9 @@ async function newcomer() {
   const { page: n } = await device({ hello: true, wait: false }); await n.waitForSelector('#dlgHello[open]');
   check('a new device is asked how to play and may go on with a saved puzzle', await n.isVisible('#helloSaved'));
   await n.click('#helloSaved'); await n.waitForSelector('#dlgSessions[open] .sess-item'); check('which leads to the shared list', (await n.$$('.sess-item')).length > 0);
+  const shared = await G(a, () => window.__piecework.Store.refresh().then(l => l.map(r => r.id)));
+  const { page: own } = await device();
+  check('a device without a puzzle of its own starts one, and does not open somebody else’s', shared.length > 0 && !shared.includes(await recId(own)));
   // Two tabs of one browser on the same server.
   const two = await a.context().newPage(); await two.goto(url); await two.waitForFunction(() => window.__piecework && (window.__piecework.Game.pz || document.querySelector('dialog[open]')) && document.getElementById('busy').hidden);
   await start(two, { id: 'books-1' }); await play(two, 4); await play(a, 2);

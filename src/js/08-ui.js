@@ -322,6 +322,7 @@ const UI = {
   initBoxPanel() {
     const box = $('#boxtop'), head = $('#boxHead'), grip = $('#boxGrip');
     let drag = null;
+    ownDrag(head); ownDrag(grip);
     head.addEventListener('pointerdown', e => {
       if (e.target.closest('button')) return;
       const r = box.getBoundingClientRect();

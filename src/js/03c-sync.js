@@ -34,7 +34,7 @@ const GONE_KEY = 'piecework:gone:v1';
 const Sync = {
   base: typeof document === 'undefined' ? null : (document.querySelector('meta[name="piecework-sync"]') || {}).content || null,
   // 'none' (no server), 'waiting' (not reached yet, or not at the moment), 'on', 'refused' (address not accepted)
-  state: 'none', note: '', running: null, again: false, timer: 0, due: 0, sending: null,
+  state: 'none', note: '', running: null, again: false, timer: 0, due: 0, sending: null, leaving: false,
 
   init() {
     if (!this.base) return;
@@ -53,7 +53,8 @@ const Sync = {
     return res;
   },
   async put(path, body) {
-    const res = await this.ask(path, { method: 'PUT', body, keepalive: typeof body === 'string' && document.hidden && body.length < 60000 }, 60000);
+    // keepalive lets the browser finish sending after the page is gone (it allows 64 KB for that).
+    const res = await this.ask(path, { method: 'PUT', body, keepalive: this.leaving && typeof body === 'string' && body.length < 60000 }, 60000);
     if (res.status === 413) throw new SyncError('large');
     if (!res.ok) throw new SyncError('full');
   },
@@ -352,7 +353,9 @@ const Sync = {
     const [n, who] = r.sync.base.split('.'), kind = sumOf(r) !== r.sync.sum ? 'x' : 'v';
     const was = r.sync.base, id = r.id;
     // (If the page lives on after all, a round waits for this: its list must not be older than what is sent here.)
+    this.leaving = true;
     this.sending = this.write(r, { n: Number(n), who }, kind).then(f => this.mark(id, was, f.marks)).catch(() => {}).then(() => { this.sending = null; });
+    this.leaving = false; // (the request has been started by now)
   },
   describe() {
     if (this.state === 'refused') return { on: false, text: `The Piecework server does not accept the address “${location.host}”, so puzzles are saved in this browser only. Whoever runs it can allow it with PIECEWORK_HOSTS (see the README).` };

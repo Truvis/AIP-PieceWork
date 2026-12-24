@@ -201,7 +201,7 @@ const Kids = {
   keepInView(groups) {
     const i = this.insets(), [x0, y0] = s2w(i.left, i.top), [x1, y1] = s2w(R.w - i.right, R.h - i.bottom);
     for (const g of groups) {
-      const b = Game.pz.worldBox(g), hw = Math.min((b[2] - b[0]) / 2, (x1 - x0) / 2), hh = Math.min((b[3] - b[1]) / 2, (y1 - y0) / 2);
+      const b = Game.pz.outlineBox(g), hw = Math.min((b[2] - b[0]) / 2, (x1 - x0) / 2), hh = Math.min((b[3] - b[1]) / 2, (y1 - y0) / 2);
       const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
       Game.pz.move(g, clamp(cx, x0 + hw, x1 - hw) - cx, clamp(cy, y0 + hh, y1 - hh) - cy);
     }

@@ -1,6 +1,13 @@
 <!-- markup.html — the static page body. build.mjs places it before the one module script in index.html.
      Dialogs and menus start hidden; the scripts fill in lists, galleries and settings at run time.
      Icons: an element with data-icon="name" gets that SVG icon from 08-ui.js. -->
+<!-- For browsers that cannot run the game (09-main.js: tooOld, and the last script on the page). -->
+<section id="tooOld" role="alert" hidden>
+  <h1>This browser is too old for Piecework</h1>
+  <p>The game works in <b>Chrome</b> and <b>Edge</b> 88, <b>Firefox</b> 98, <b>Safari</b> 15.4 and anything newer. On an iPhone or iPad it needs iOS 15.4, whichever browser you use there.</p>
+  <p>Please update this browser, or open the page in another one. Puzzles already saved here are kept.</p>
+</section>
+<noscript><section id="noScript"><h1>Piecework needs JavaScript</h1><p>Please allow it for this page, then load it again.</p></section></noscript>
 <div id="app">
   <!-- The table: one canvas that draws every piece (05-render.js) and takes every pointer (06-input.js). -->
   <canvas id="table" aria-label="Puzzle table. Drag pieces to move them."></canvas>

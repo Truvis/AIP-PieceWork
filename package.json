@@ -8,6 +8,7 @@
     "npm run serve  serves the site at http://127.0.0.1:8765/ for local play",
     "npm run standalone   makes dist/piecework-standalone.html, one file with pictures inside (needs Python 3 and Pillow)",
     "npm run test:docker  builds the container image, runs it and checks it (needs Docker)",
+    "npm run test:browsers  plays the game in Chromium, Firefox and WebKit (needs npm run serve, and npx playwright install firefox webkit)",
     "npm test       builds, starts the server and runs every suite (see test/run-all.mjs)"
   ],
   "name": "piecework-jigsaw",
@@ -19,6 +20,7 @@
     "serve": "node test/serve.mjs",
     "standalone": "node build.mjs && python3 tools/standalone.py",
     "test:docker": "node test/container.mjs",
+    "test:browsers": "node test/browsers.mjs",
     "test": "node test/run-all.mjs"
   },
   "engines": {

@@ -41,6 +41,7 @@ const Trays = {
       this.lifted = true;
       dropHeld(tab ? Number(tab.dataset.tray) : this.active);
     }, true);
+    ownDrag(list);
     // Drag a piece out. Across the panel lifts it; along the panel scrolls (touch-action in styles.css).
     list.addEventListener('pointerdown', e => {
       const n = e.target.closest('.tp');
