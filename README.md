@@ -219,7 +219,8 @@ drive the game in a real browser: geometry, loading, the no-outside-requests che
 whole games by mouse, keyboard and touch, variety, trays, sessions, syncing between devices, Kids mode, the
 single-file edition,
 every setting, saving, music. `npm run test:docker` builds the container and checks it, and
-`npm run test:browsers` plays the game in Firefox and WebKit as well. See `test/README.md`, which
+`npm run test:browsers` plays the game in Firefox and WebKit as well. GitHub runs all of it for every pull
+request. See `test/README.md`, which
 also explains how to point the tests at your published site.
 
 ## Layout

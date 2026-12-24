@@ -10,7 +10,7 @@ import { pathToFileURL } from 'url';
 import { makeSuite, ready, recId, start } from './helpers.mjs';
 
 const FILE = path.resolve(process.env.PIECEWORK_FILE || 'test/out/piecework-standalone.html');
-if (!process.env.PIECEWORK_FILE) try { execFileSync('python3', ['-c', 'import PIL'], { stdio: 'ignore' }); } catch { console.log('SKIP: Python 3 with Pillow is not available, so the single file cannot be made here'); process.exit(0); }
+if (!process.env.PIECEWORK_FILE) try { execFileSync('python3', ['-c', 'import PIL'], { stdio: 'ignore' }); } catch { console.log('SKIP: Python 3 with Pillow is not available, so the single file cannot be made here'); process.exit(process.env.CI ? 1 : 0); } // (a build server must not skip it unnoticed)
 if (process.env.PIECEWORK_FILE) console.log('(testing the file that is there)');
 else console.log(execFileSync('python3', ['tools/standalone.py', '--count', '50', '--side', '1000', '--out', FILE], { encoding: 'utf8' }).trim());
 const { check, open, end } = await makeSuite();

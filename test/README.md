@@ -41,6 +41,11 @@ Chromium, Firefox and WebKit (`npx playwright install firefox webkit`, then `npm
 `tools/old-browsers.sh` runs it in versions from years ago. `BROWSER=firefox` or `BROWSER=webkit` in front of
 `node test/sync.mjs`, `sessions.mjs`, `mix.mjs` or `standalone.mjs` runs those suites there too.
 
+On GitHub all of this runs by itself for every pull request and after every merge into `main`
+(`.github/workflows/test.yml`): every suite in Chromium, the playthrough and the suites named above in Firefox and
+WebKit, the oldest browsers promised in `docs/BROWSERS.md`, and the container. Each step is a command from this
+page, so a failure can be repeated at home. It also fails when `index.html` or `CREDITS.md` was not rebuilt.
+
 `container.mjs` is not part of the run because it needs Docker: `npm run test:docker` builds the image,
 starts it as `compose.yaml` does and checks the container, its headers, the game in it, who may reach the saved
 puzzles, and `sync.mjs` against the real server. It uses a volume of its own and removes only that.
