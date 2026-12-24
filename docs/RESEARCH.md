@@ -38,7 +38,7 @@ frequencies. Player statements marked † were read through a tool that summaris
 | **Samey pictures**: "narrow range of styles, and often containing large planes of a single color" | same review as quick sorting | The variety picker; puzzles up to 100 pieces skip pictures marked Hard and Expert |
 | **False fits** are the drawback of alike pieces; "No false fits" is praised | [Steam review](https://steamcommunity.com/id/notmary/recommended/1653970) | Only true neighbours ever join; the new *Mixed* cut makes connectors differ |
 | **Fussy snapping**: "multiple attempts to get it just right" | [Steam review](https://steamcommunity.com/profiles/76561198001152205/recommended/810360) | Already adjustable (Close, Normal, Generous) |
-| **Lost history**: "They deleted my completed puzzles" | [Google Play, Magic Jigsaw](https://play.google.com/store/apps/details?id=com.bandagames.mpuzzle.gp) | Finished puzzles are kept and listed; *Back up all* |
+| **Lost history**: "They deleted my completed puzzles" | [Google Play, Magic Jigsaw](https://play.google.com/store/apps/details?id=com.bandagames.mpuzzle.gp) | Finished puzzles are kept and listed; *Back up all*; in Docker, a second copy on the server |
 | **Ads** are the most common complaint (26 % and 45 % of two samples of 100) | [AppVulture, Android](https://appvulture.com/apps/jigsaw-puzzles-puzzle-games-android/), [iOS](https://appvulture.com/apps/jigsaw-puzzles-puzzle-games-ios/) | None, and no request to any other server |
 
 All quotes [VERIFIED] on the linked pages.
@@ -66,7 +66,7 @@ at about 70 px there, and 48 is offered only on larger screens.
 
 ## Left out, and why
 
-- **Playing together, and accounts that sync between devices.** Both need a server that stores data. The
-  container is deliberately a plain file server without one.
+- **Playing together at the same time, and accounts.** In Docker, devices share saved puzzles and take turns,
+  but two people cannot move pieces on one table at once, and everybody shares one list.
 - **Points, streaks, countdowns.** Calm and accomplishment are what puzzlers name, not competition. [INFERENCE]
 - **Mystery puzzles** (picture hidden until the end). Popular elsewhere and easy to add later.

@@ -242,7 +242,11 @@ await page.keyboard.press('t'); await settle(400); await page.keyboard.press('f'
     if (!pr) return null;
     used.push(pr.a, pr.b);
     const a0 = await sp(pr.a), bS = await sp(pr.b), Hh = await ev(() => window.__piecework.R.h);
-    const near = await alignedWith(pr.a, pr.b, 0, (bS.y > Hh / 2 ? -1 : 1) * pr.cell * 1.4);
+    // Beside b, where nothing else matches a: in about one random layout in a hundred the place 1.4 cells away is
+    // next to another neighbour of a, which would then join first and spoil the measured drop.
+    const up = (bS.y > Hh / 2 ? -1 : 1) * 1.4;
+    const [ox, oy] = await ev(([a, b, spots]) => { const p = window.__piecework.Game.pz, g = p.groupOf(a), h = p.groupOf(b), was = [g.x, g.y]; const free = spots.find(([x, y]) => { p.setT(g, h.x + x * p.cell, h.y + y * p.cell, h.r); return !p.findSnap(g, 0.6 * p.cell, 1, true); }); p.setT(g, was[0], was[1], g.r); return free || spots[0]; }, [pr.a, pr.b, [[0, up], [1.4, 0], [-1.4, 0], [0, -up]]]);
+    const near = await alignedWith(pr.a, pr.b, ox * pr.cell, oy * pr.cell);
     await drag([a0.x, a0.y], near, { steps: 12 });
     const b0 = await sp(pr.b);
     await page.mouse.move(b0.x, b0.y);
@@ -252,7 +256,7 @@ await page.keyboard.press('t'); await settle(400); await page.keyboard.press('f'
     const a = await sp(pr.a), t = await alignedWith(pr.a, pr.b, pr.cell * frac, 0), grab = await pointOn(pr.a, 0);
     if (!grab || !(await onCanvas(grab))) return { joined: null, unreachable: true, at: [Math.round(a.x), Math.round(a.y)] };
     await drag(grab, [t[0] + grab[0] - a.x, t[1] + grab[1] - a.y], { steps: 14 });
-    return { joined: await sameGroup(pr.a, pr.b), floor: +(10 / z / pr.cell).toFixed(3) };
+    return { joined: await sameGroup(pr.a, pr.b), floor: +(10 / z / pr.cell).toFixed(3), size: (await sp(pr.a)).n };
   };
   await setUI('snap', 'tight');
   const t1 = await attempt(0.22);

@@ -800,6 +800,7 @@ body.kids #hud, body.kids #dock, body.kids #rotPad, body.kids #trays, body.kids 
           <button type="button" data-hello="relaxed"><span data-icon="cup"></span><b>Relaxed</b><small>About 48 pieces, all the right way up.</small></button>
           <button type="button" data-hello="classic"><span data-icon="piece"></span><b>Classic</b><small>150 pieces that you turn as well.</small></button>
         </div>
+        <button type="button" class="btn" data-hello="saved" id="helloSaved" hidden>Go on with a saved puzzle</button>
         <button type="button" class="btn" data-hello="choose">Choose a picture and size myself</button>
         <p class="note">You can change all of this later. Every puzzle is saved as you go.</p>
       </div>
@@ -4667,8 +4668,9 @@ const pickFrom = (arr, rnd) => arr[Math.min(arr.length - 1, Math.floor(rnd() * a
 /* 03-store.js */
 // 03-store.js — saving. Settings live in localStorage; puzzles and uploaded pictures live in IndexedDB
 // (or in memory when the browser blocks storage). A host page that provides window.claude (the claude.ai
-// artifact viewer) can also sync puzzles to the viewer's account and offer downloads. On GitHub Pages
-// or any ordinary web host there is no window.claude, so everything stays in the visitor's browser.
+// artifact viewer) can also sync puzzles to the viewer's account and offer downloads. The Docker image keeps
+// them on its server as well (03c-sync.js). On GitHub Pages, any other web host, or as a single file there is
+// neither, so everything stays in the visitor's browser.
 /* ───────────────────────── persistence ─────────────────────────
    Sessions are written to IndexedDB on this device first. Inside claude.ai,
    when the db capability is available, the same record is also synced to the
@@ -4772,6 +4774,18 @@ const Local = (() => {
     get: id => tx('sessions', 'readonly', (s, m) => (m ? m.get(id) : s.get(id))),
     put: rec => tx('sessions', 'readwrite', (s, m) => (m ? void m.set(rec.id, rec) : s.put(rec))),
     del: id => tx('sessions', 'readwrite', (s, m) => (m ? void m.delete(id) : s.delete(id))),
+    // Change one saved puzzle depending on what is stored right now, in one step that nothing can come between.
+    // fn gets the stored record (or null) and returns the new one, null to delete it, or undefined to leave it
+    // alone. Resolves true when something was changed.
+    async edit(id, fn) {
+      let done = false;
+      const apply = (cur, put, del) => { const v = fn(cur || null); if (v === undefined) return; if (v === null) del(); else put(v); done = true; };
+      await tx('sessions', 'readwrite', (s, m) => {
+        if (m) apply(m.get(id), v => m.set(id, v), () => m.delete(id));
+        else s.get(id).onsuccess = e => apply(e.target.result, v => s.put(v), () => s.delete(id));
+      });
+      return done;
+    },
     // Uploaded pictures: stored as raw bytes plus their MIME type.
     async putImg(k, blob) {
       const buf = await blob.arrayBuffer();
@@ -4865,6 +4879,7 @@ const Store = {
   // Load local records, then merge synced ones. A synced copy wins when it is more than a second newer,
   // and is then written back locally.
   async refresh() {
+    if (Sync.base) await withTimeout(Sync.round(), 6000).catch(() => {});
     let local = [];
     try { local = (await Local.all()) || []; } catch { local = []; }
     // A puzzle deleted in another tab is gone here too (never the one on the table, which is about to be saved).
@@ -4901,6 +4916,7 @@ const Store = {
     this.index.set(rec.id, rec);
     try { await Local.put(rec); } catch { /* memory only */ }
     if (cloud) cloudQueue(rec);
+    Sync.soon();
   },
   // Delete a puzzle, and its uploaded picture once no other saved puzzle uses that picture.
   async remove(id) {
@@ -4908,6 +4924,7 @@ const Store = {
     this.index.delete(id);
     try { await Local.del(id); } catch { /* ignore */ }
     cloudDelete(id);
+    if (rec) Sync.deleted(rec);
     if (rec && rec.source && rec.source.kind === 'upload') {
       const others = this.list().filter(r => r.source && r.source.img === rec.source.img);
       if (!others.length) {
@@ -4922,6 +4939,8 @@ const Store = {
   async getImage(rec) {
     const src = rec.source || {};
     try { const b = await Local.getImg(src.img); if (b) return b; } catch { /* fall through */ }
+    const got = await Sync.picture(src.img);
+    if (got) { Local.putImg(src.img, got).catch(() => {}); return got; }
     if (src.asset) {
       try {
         const res = await withTimeout(fetch('/_blob/' + src.asset), 20000);
@@ -4941,6 +4960,7 @@ const Store = {
   },
   // One sentence for the Saved puzzles dialog saying where progress is kept.
   describe() {
+    if (Sync.base) return Sync.describe();
     if (Cloud.state === 'on') return { on: true, text: Cloud.note || 'Saved to your account and this browser. Progress follows you to other devices.' };
     if (Cloud.state === 'connecting') return { on: false, text: 'Connecting to your account…' };
     if (this.mode === 'memory') return { on: false, text: 'This browser view blocks storage. Progress lasts until you close the page; use Export to keep a copy.' };
@@ -5012,6 +5032,391 @@ const Tabs = {
     this.waiting.delete(n);
   },
 };
+
+/* 03c-sync.js */
+// 03c-sync.js: keeping saved puzzles on the game's own server. Only the Docker image has one.
+//
+// The rule: on its own (a single file, GitHub Pages) the game saves in the browser; run in Docker it also
+// saves on the Docker host, so every device that opens it shares the same puzzles. The image marks its page
+// with <meta name="piecework-sync" content="sync/">; without that mark nothing here ever asks for anything.
+//
+// The browser's own copy stays the one that is played: the server may be slow, asleep or gone, and the game
+// goes on and catches up later.
+//
+// How it stays safe without any program on the server (it is only nginx, storing and listing files; see
+// docker/nginx.conf.template): a save never replaces a file. Every save is a new file, whose name says which
+// puzzle it is, its version, a random tag, and the tag of the version it was made from:
+//     s_abc123.7.x4k2m9qpa.x81hd02ls.json
+// The newest version is the puzzle. Versions that others were made from are cleared away by whoever made
+// them. If two devices played on from the same version at the same time, both files are there, neither can
+// be mistaken for the other's ancestor, and one of the two becomes a puzzle of its own, 'Name (2)'. No clock
+// is compared anywhere, so it does not matter if a device has the wrong time.
+//
+// Each saved puzzle carries rec.sync = { base, file, sum, updated, pic }: the server version this copy comes
+// from and its file name, a fingerprint of the pieces and the save time then, and whether its uploaded picture
+// is on the server.
+//
+// The player does not wait for any of this: pieces move and puzzles are opened while a round is asking the
+// server something. So whatever a round decided is checked once more at the moment it is carried out: a copy is
+// replaced or removed only if it is still the one the decision was about ('seen' = its save time then), and
+// otherwise left for the next round. test/sync-model.cjs tries out thousands of such coincidences.
+/* ───────────────────────── sync with the Docker server ───────────────────────── */
+
+const SYNC_NAME = /^(s_[a-z0-9]{4,40})\.(\d{1,9})\.([a-z0-9]{6,12})\.([a-z0-9]{1,12})\.(json|gone)$/;
+const SYNC_PICTURE = /^img_[a-z0-9_]{4,60}$/;
+// Puzzles deleted here whose deletion the server has not heard of yet: id → the version that was deleted.
+const GONE_KEY = 'piecework:gone:v1';
+
+const Sync = {
+  base: typeof document === 'undefined' ? null : (document.querySelector('meta[name="piecework-sync"]') || {}).content || null,
+  // 'none' (no server), 'waiting' (not reached yet, or not at the moment), 'on', 'refused' (address not accepted)
+  state: 'none', note: '', running: null, again: false, timer: 0, due: 0, sending: null,
+
+  init() {
+    if (!this.base) return;
+    this.state = 'waiting';
+    // Look for news from other devices while the page is being looked at.
+    setInterval(() => { if (!document.hidden) this.round(); }, 15000);
+  },
+  // One request. The extra header cannot be sent by a page of another website, so none can use this server
+  // behind the player's back.
+  async ask(path, opts = {}, ms = 10000) {
+    let res;
+    try { res = await withTimeout(fetch(this.base + path, { cache: 'no-store', credentials: 'same-origin', ...opts, headers: { 'X-Piecework': '1', ...(opts.headers || {}) } }), ms); }
+    catch { throw new SyncError('offline'); }
+    if (res.status === 403) throw new SyncError('refused');
+    if (res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504) throw new SyncError('offline');
+    return res;
+  },
+  async put(path, body) {
+    const res = await this.ask(path, { method: 'PUT', body, keepalive: typeof body === 'string' && document.hidden && body.length < 60000 }, 60000);
+    if (res.status === 413) throw new SyncError('large');
+    if (!res.ok) throw new SyncError('full');
+  },
+
+  // What the server has: id → { files, head, orphans }.
+  async list() {
+    const res = await this.ask('puzzles/');
+    if (res.status === 404) return new Map(); // nothing saved yet
+    let items = null;
+    try { items = await res.json(); } catch { /* not our server */ }
+    if (!res.ok || !Array.isArray(items)) throw new SyncError('offline');
+    const by = new Map();
+    for (const it of items) {
+      const m = it && SYNC_NAME.exec(it.name);
+      if (!m) continue;
+      if (!by.has(m[1])) by.set(m[1], { files: [] });
+      by.get(m[1]).files.push({ name: m[0], id: m[1], n: Number(m[2]), who: m[3], parent: m[4], gone: m[5] === 'gone', key: Number(m[2]) + '.' + m[3] });
+    }
+    for (const T of by.values()) this.sortOut(T);
+    return by;
+  },
+  // head = the newest version; at the same number the tag decides, the same way on every device (tags begin
+  // with x for progress, v for a mere change of view, g for a deletion, so progress wins). orphans = versions
+  // nobody built on: the losing side of two devices playing at once.
+  sortOut(T) {
+    T.files.sort((a, b) => a.n - b.n || (a.who < b.who ? -1 : 1));
+    T.head = T.files[T.files.length - 1];
+    T.built = f => T.files.some(g => g.n === f.n + 1 && g.parent === f.who);
+    T.orphans = T.files.filter(f => f !== T.head && !T.built(f));
+  },
+  // Clear away the versions that newer ones were made from, oldest first, so that an interrupted clean-up
+  // never leaves a gap that would look like an orphan.
+  async tidy(T) {
+    for (const f of T.files.filter(f => f !== T.head && T.built(f))) {
+      const r = await this.ask('puzzles/' + f.name, { method: 'DELETE' });
+      if (!r.ok && r.status !== 404) return;
+      T.files = T.files.filter(g => g !== f);
+    }
+  },
+  tag: kind => kind + Math.random().toString(36).slice(2, 10).padEnd(8, '0'),
+
+  // Read one version; null when it is gone by now or is not a proper puzzle. Whatever comes from the server
+  // may have been put there by anyone who can reach it, so it is checked like an imported file.
+  async read(f) {
+    const res = await this.ask('puzzles/' + f.name);
+    if (!res.ok) return null;
+    try { const rec = await res.json(); delete rec.sync; checkRecord(rec); return rec.id === f.id ? rec : null; } catch { return null; }
+  },
+  // Write a version of a puzzle on top of h (null = the first one). Returns the new file's entry; f.marks is
+  // the rec.sync that goes with it.
+  async write(rec, h, kind) {
+    const f = { id: rec.id, n: h ? h.n + 1 : 1, who: this.tag(kind), parent: h ? h.who : '0', gone: false };
+    f.key = f.n + '.' + f.who; f.name = `${f.id}.${f.key}.${f.parent}.json`;
+    const marks = { base: f.key, file: f.name, sum: sumOf(rec), updated: rec.updated, pic: !!(rec.sync && rec.sync.pic) };
+    // was = the fingerprint before, so that whoever finds this version orphaned can tell if it matters.
+    const body = JSON.stringify({ ...rec, sync: undefined, was: rec.sync ? rec.sync.sum : undefined });
+    if (rec.source.kind === 'upload' && !marks.pic) marks.pic = await this.sendPicture(rec.source.img);
+    await this.put('puzzles/' + f.name, body);
+    f.marks = marks;
+    return f;
+  },
+  // Note that the server now has version marks.base, made from version was. Whatever was played since then
+  // stays as it is; only the notes change, on the disk and in every copy in use.
+  async mark(id, was, marks) {
+    const fits = r => r && r.id === id && ((r.sync && r.sync.base) || null) === (was || null);
+    for (const r of [Game.rec, Store.index.get(id)]) if (fits(r)) r.sync = marks;
+    const gone = this.pending();
+    if (gone[id] && gone[id].base === was) { gone[id].base = marks.base; lsSet(GONE_KEY, JSON.stringify(gone)); } // deleted here meanwhile
+    await Local.edit(id, cur => (fits(cur) ? { ...cur, sync: marks } : undefined));
+  },
+  baseOf: rec => (rec && rec.sync && rec.sync.base) || null,
+  async sendPicture(key) {
+    const blob = SYNC_PICTURE.test(key || '') ? await Local.getImg(key).catch(() => null) : null;
+    if (!blob) return false;
+    await this.put('pictures/' + key, blob);
+    return true;
+  },
+  // An uploaded picture from the server (kept locally afterwards by Store.getImage).
+  async picture(key) {
+    if (!this.base || !SYNC_PICTURE.test(key || '')) return null;
+    try {
+      const res = await this.ask('pictures/' + key, {}, 60000);
+      if (!res.ok) return null;
+      const buf = await res.arrayBuffer(), b = new Uint8Array(buf);
+      // The server hands pictures out as plain bytes; the type comes from how they begin.
+      const type = b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[8] === 0x57 && b[9] === 0x45 ? 'image/webp' : null;
+      return type ? new Blob([buf], { type }) : null;
+    } catch { return null; }
+  },
+
+  // Sync shortly (several changes in a row make one round).
+  soon(ms = 3000) {
+    if (!this.base) return;
+    const now = Date.now();
+    if (!this.due) this.due = now + 8000; // but not later than this, however busy the table is
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.round(), Math.max(0, Math.min(ms, this.due - now)));
+  },
+  // One full round: send what is new here, fetch what is new there. Never two at once; a call during a round
+  // gets another round after it. Never throws; resolves true when the server was reached.
+  round() {
+    if (!this.base) return Promise.resolve(false);
+    if (this.running) { this.again = true; return this.running; }
+    clearTimeout(this.timer); this.due = 0;
+    this.running = (async () => {
+      let ok = false;
+      try {
+        do { this.again = false; await this.work(); ok = true; } while (this.again);
+        this.state = 'on';
+      } catch (e) {
+        if (!(e instanceof SyncError)) console.error(e);
+        this.state = e.message === 'refused' ? 'refused' : 'waiting';
+      } finally { this.running = null; this.again = false; }
+      if ($('#dlgSessions').open && !$('#dlgSessions .rename')) UI.renderSessions(Store.list());
+      return ok;
+    })();
+    return this.running;
+  },
+  // Is this puzzle on the table of this tab?
+  onTable: id => !!(Game.rec && Game.rec.id === id && !Game.away),
+
+  async work() {
+    this.note = '';
+    // Puzzles open in other tabs of this browser are those tabs' business.
+    const elsewhere = await Tabs.others();
+    if (Game.rec && Game.dirty && !Game.away && !Input.held) await Game.save();
+    if (this.sending) await this.sending;
+    const server = await this.list();
+    await this.deletions(server);
+    const local = new Map(((await Local.all().catch(() => [])) || []).filter(r => r && r.id).map(r => [r.id, r]));
+    if (Game.rec && !Game.away) local.set(Game.rec.id, Game.rec);
+    for (const T of [...server.values()]) {
+      if (T.orphans.length && !elsewhere.has(T.head.id)) await this.adoptOrphans(T, server, local);
+      if (T.files.length > 1) await this.tidy(T); // (left behind when a clean-up was interrupted)
+    }
+    for (const id of new Set([...server.keys(), ...local.keys()])) {
+      if (elsewhere.has(id) || (server.get(id) || {}).stale) continue;
+      try { await this.follow(id, server, local); await this.one(id, server.get(id), local.get(id)); }
+      catch (e) {
+        // One puzzle that is too big, or a full disk, must not hold up the others.
+        if (e.message === 'large') this.note = 'One puzzle is too large for the server; it is kept in this browser.';
+        else if (e.message === 'full') this.note = 'The server could not store a puzzle (is its disk full?). It is kept in this browser.';
+        else throw e;
+      }
+    }
+    Played.learn(Store.list());
+  },
+
+  // The version this copy comes from lost against another, and some other device has already made a puzzle of
+  // its own from it: go along with that one, so that the table does not jump to somebody else's pieces.
+  async follow(id, server, local) {
+    const rec = this.onTable(id) ? Game.rec : local.get(id), T = server.get(id), s = rec && rec.sync;
+    if (!T || !s || !s.file || T.files.some(f => f.key === s.base)) return;
+    const own = copyId(s.file), here = local.get(own);
+    if (!server.has(own) || own === id) return;
+    // That puzzle may have been fetched already; it is taken over, unless it was played here in the meantime:
+    // then this one goes on under an id of its own.
+    if (here && !(here.sync && sumOf(here) === here.sync.sum)) {
+      await this.rename(rec, uid('s_'), null);
+      local.delete(id); local.set(rec.id, rec);
+      await this.send(rec, null, 'x');
+      return;
+    }
+    await this.rename(rec, own, { ...s, base: '1.' + s.base.split('.')[1], file: '' });
+    local.delete(id); local.set(own, rec);
+    await this.one(own, server.get(own), rec);
+  },
+  // Bring one puzzle up to date. T = its files on the server, rec = the copy here (either may be missing).
+  async one(id, T, rec) {
+    if (this.pending()[id]) return; // deleted here a moment ago, during this round
+    const h = T && T.head, table = this.onTable(id);
+    if (table) rec = Game.rec;
+    if (!rec) { if (h && !h.gone) await this.fetch(h, null); return; }
+    const s = rec.sync, seen = rec.updated, moved = !s || seen !== s.updated, progress = moved && (!s || sumOf(rec) !== s.sum);
+    if (!h) { await this.send(rec, null, 'x'); return; }
+    if (h.gone) {
+      // Deleted on another device. What was played here since then is worth more than the deletion.
+      // (Same id if it continues what was deleted; made from an older version, it is another puzzle.)
+      if (progress && s && s.base.split('.')[1] === h.parent) await this.send(rec, T, 'x');
+      else if (progress) { await this.rename(rec, uid('s_'), null, rec.name); await this.send(rec, null, 'x'); }
+      else if (!table && await Local.edit(id, cur => (cur && cur.updated === seen && !this.onTable(id) ? null : undefined))) {
+        Store.index.delete(id);
+        if (rec.source.kind === 'upload') this.dropLocalPicture(rec.source.img);
+      }
+      return;
+    }
+    if (s && s.base === h.key) {
+      // Only this side changed. (Panning and zooming on the open puzzle is not worth sending each time.)
+      if (progress || (moved && !table)) await this.send(rec, T, progress ? 'x' : 'v');
+      return;
+    }
+    if (!progress) { await this.fetch(h, seen); return; }
+    // Both sides changed. The same thing twice (an answer that got lost, a restored backup) is no conflict.
+    const theirs = await this.read(h);
+    if (!theirs) return;
+    if (sumOf(theirs) === sumOf(rec)) { await this.mark(id, this.baseOf(rec), { base: h.key, file: h.name, sum: sumOf(rec), updated: rec.updated, pic: true }); return; }
+    // A real one: this copy goes on as a puzzle of its own, and the other keeps the name.
+    await this.rename(rec, uid('s_'), null);
+    await this.keep(theirs, h, null);
+    await this.send(rec, null, 'x');
+    UI.toast(`“${theirs.name}” was also played on another device. Both are kept; this one is now “${rec.name}”.`, 9000);
+  },
+  async send(rec, T, kind) {
+    const was = this.baseOf(rec), f = await this.write(rec, T && T.head, kind);
+    await this.mark(rec.id, was, f.marks);
+    if (T) { T.files.push(f); this.sortOut(T); await this.tidy(T); }
+  },
+  async fetch(h, seen) { const rec = await this.read(h); if (rec) await this.keep(rec, h, seen); },
+  // Store a version that came from the server, and show it if its puzzle is on the table; but only in place
+  // of the copy that was seen (null: there was none).
+  async keep(rec, h, seen) {
+    rec.sync = { base: h.key, file: h.name, sum: sumOf(rec), updated: rec.updated, pic: true };
+    delete rec.was;
+    if (this.onTable(rec.id)) {
+      // Not under the player's hands either: if something is being moved, a later round takes care of it.
+      if (Game.rec.updated !== seen || Input.held || Input.pointers.size || Tools.finishing || UI.busy || Game.dirty) return;
+      const shown = Game.adopt(rec); // (takes effect before anything else can happen)
+      await Local.put(rec); await shown;
+      return;
+    }
+    if (await Local.edit(rec.id, cur => ((cur ? cur.updated : null) === seen && !this.onTable(rec.id) ? rec : undefined)) && !this.onTable(rec.id)) Store.index.set(rec.id, rec);
+  },
+  // Give the copy here another id and (unless told otherwise) the name 'Name (2)'. marks = the server version it now comes from.
+  async rename(rec, id, marks, name = nextName(rec.name)) {
+    const old = rec.id, seen = rec.updated, table = Game.rec === rec;
+    // The name is part of the fingerprint. Moves that were not sent yet must still count as unsent.
+    const sent = marks && sumOf(rec) === marks.sum;
+    rec.id = id; rec.name = name; // (first of all: a save in the meantime must already use the new id)
+    if (marks) rec.sync = sent ? { ...marks, sum: sumOf(rec) } : marks; else delete rec.sync;
+    if (table) { lsSet(LAST_KEY, id); ssSet(TAB_KEY, id); UI.updateHud(); }
+    if (Store.index.get(old) === rec || !this.onTable(old)) Store.index.delete(old);
+    Store.index.set(id, rec);
+    await Local.put(rec);
+    await Local.edit(old, cur => (cur && (table || cur.updated === seen) && !this.onTable(old) ? null : undefined));
+  },
+  // Versions that lost against another made at the same time. If somebody moved pieces in one, it becomes a
+  // puzzle of its own. Its new id follows from its tag, so two devices doing this at once make the same copy.
+  async adoptOrphans(T, server, local) {
+    for (const f of T.orphans) {
+      const rec = f.gone ? null : await this.read(f);
+      // Listed a moment ago, but gone: another device is making the copy. What this list says about the puzzle
+      // is out of date then, so leave it for a new round with a new list.
+      if (!rec && !f.gone) { T.stale = true; this.again = true; }
+      if (rec) {
+        const head = T.head.gone ? null : await this.read(T.head), sum = sumOf(rec);
+        if (rec.was !== sum && !(head && sumOf(head) === sum)) {
+          const id = copyId(f.name), copy = { ...rec, id, name: nextName(rec.name), was: undefined }, name = `${id}.1.${f.who}.0.json`;
+          await this.put('puzzles/' + name, JSON.stringify(copy));
+          const N = { files: [{ name, id, n: 1, who: f.who, parent: '0', gone: false, key: '1.' + f.who }] };
+          this.sortOut(N); server.set(id, N);
+          // The copy here that this version came from goes with it.
+          const mine = this.onTable(f.id) ? Game.rec : local.get(f.id);
+          if (mine && this.baseOf(mine) === f.key) {
+            await this.rename(mine, id, { ...mine.sync, base: N.head.key, file: name });
+            local.delete(f.id); local.set(id, mine);
+          }
+        }
+      }
+      const r = await this.ask('puzzles/' + f.name, { method: 'DELETE' });
+      if (r.ok || r.status === 404) T.files = T.files.filter(g => g !== f);
+    }
+    this.sortOut(T);
+  },
+
+  // Tell the server what was deleted here. If another device has played on since, its version stays.
+  deleted(rec) {
+    if (!this.base || !rec.sync) return;
+    const all = this.pending();
+    all[rec.id] = { base: rec.sync.base, img: rec.source && rec.source.kind === 'upload' ? rec.source.img : null };
+    lsSet(GONE_KEY, JSON.stringify(all));
+    this.soon(0);
+  },
+  pending() { try { const o = JSON.parse(lsGet(GONE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } },
+  async deletions(server) {
+    const all = this.pending();
+    for (const [id, d] of Object.entries(all)) {
+      const T = server.get(id);
+      if (T && !T.head.gone && T.head.key === d.base) {
+        const h = T.head, f = { id, n: h.n + 1, who: this.tag('g'), parent: h.who, gone: true };
+        f.key = f.n + '.' + f.who; f.name = `${id}.${f.key}.${f.parent}.gone`;
+        await this.put('puzzles/' + f.name, '{}');
+        T.files.push(f); this.sortOut(T); await this.tidy(T);
+        if (d.img && SYNC_PICTURE.test(d.img) && !Store.list().some(r => r.source && r.source.img === d.img)) await this.ask('pictures/' + d.img, { method: 'DELETE' });
+      }
+      const left = this.pending(); delete left[id];
+      lsSet(GONE_KEY, Object.keys(left).length ? JSON.stringify(left) : null);
+    }
+  },
+  dropLocalPicture(img) { if (!Store.list().some(r => r.source && r.source.img === img)) Local.delImg(img).catch(() => {}); },
+
+  // The page is being hidden or closed: there may be no time for a round. Because a save never replaces
+  // anything, the newest state can simply be sent off on top of the version it came from.
+  last() {
+    const r = Game.rec;
+    if (!this.base || this.state !== 'on' || this.running || this.sending || !r || Game.away || !r.sync || !r.sync.base || r.updated === r.sync.updated) return;
+    const [n, who] = r.sync.base.split('.'), kind = sumOf(r) !== r.sync.sum ? 'x' : 'v';
+    const was = r.sync.base, id = r.id;
+    // (If the page lives on after all, a round waits for this: its list must not be older than what is sent here.)
+    this.sending = this.write(r, { n: Number(n), who }, kind).then(f => this.mark(id, was, f.marks)).catch(() => {}).then(() => { this.sending = null; });
+  },
+  describe() {
+    if (this.state === 'refused') return { on: false, text: `The Piecework server does not accept the address “${location.host}”, so puzzles are saved in this browser only. Whoever runs it can allow it with PIECEWORK_HOSTS (see the README).` };
+    if (this.state === 'on') return { on: true, text: this.note || 'Saved on your Piecework server and in this browser. Every device that opens this address shares these puzzles.' };
+    return { on: false, text: 'The Piecework server cannot be reached right now. Everything is saved in this browser and will be sent when it is back.' };
+  },
+};
+class SyncError extends Error {}
+
+// The id of the puzzle made from a version that lost: the same on every device.
+const copyId = file => 's_' + (hashStr(file).toString(36) + hashStr('2' + file).toString(36)).slice(0, 20);
+// 'Tiger' → 'Tiger (2)' → 'Tiger (3)'.
+function nextName(name) {
+  const m = /^(.*) \((\d+)\)$/.exec(name);
+  return m ? `${m[1]} (${Number(m[2]) + 1})` : `${String(name).slice(0, 74)} (2)`;
+}
+// A fingerprint of what the player has done: where the pieces are, trays, name, finished or not. Left out:
+// the view, the time played, stacking order and locks, which change without any progress. In Kids mode loose
+// pieces do not count either, because they are laid out afresh for each screen.
+function sumOf(rec) {
+  const st = rec.state || {}, g = Array.isArray(st.g) ? st.g : [];
+  const parts = g.map(a => {
+    const one = a.length === 6, home = !a[0] && !a[1] && !a[2];
+    return rec.kids && one ? (home ? 'h' + a[5] : '') : a[0] + ',' + a[1] + ',' + a[2] + ':' + a.slice(5).sort((x, y) => x - y).join('.');
+  }).filter(Boolean).sort();
+  const text = JSON.stringify([rec.name, !!(rec.stats && rec.stats.completedAt), st.trays || null, parts]);
+  return text.length.toString(36) + '-' + hashStr(text).toString(36) + hashStr(text + '#').toString(36);
+}
 
 /* 04-engine.js */
 // 04-engine.js — the puzzle model: which pieces are joined, where each group lies on the table,
@@ -5366,7 +5771,8 @@ class Puzzle {
     if (!st || !Array.isArray(st.g)) return false;
     const seen = new Uint8Array(this.N);
     let count = 0;
-    for (const a of st.g) for (const pid of a.slice(5)) { if (pid < 0 || pid >= this.N || seen[pid]) return false; seen[pid] = 1; count++; }
+    for (const a of st.g) if (!Array.isArray(a) || a.length < 6 || ![a[0], a[1], a[2]].every(Number.isFinite)) return false;
+    for (const a of st.g) for (const pid of a.slice(5)) { if (!Number.isInteger(pid) || pid < 0 || pid >= this.N || seen[pid]) return false; seen[pid] = 1; count++; }
     if (count !== this.N) return false;
     this.groups.clear(); this.nextId = 1; this.zTop = 1; this.zLow = -1e9; this.mergedInto = null;
     for (const a of st.g) {
@@ -5375,7 +5781,7 @@ class Puzzle {
     }
     this.restoreTrays(st.trays);
     this.relock(lockPlaced);
-    this.labels = Array.isArray(st.labels) ? st.labels : [];
+    this.labels = (Array.isArray(st.labels) ? st.labels : []).filter(l => l && Number.isFinite(l.x) && Number.isFinite(l.y) && typeof l.text === 'string').slice(0, 200);
     return true;
   }
   // Restore the trays from a saved puzzle, which may be an imported file: anything malformed is dropped.
@@ -8662,13 +9068,14 @@ const UI = {
     return new Promise(res => d.addEventListener('close', () => res(d.returnValue), { once: true }));
   },
   // The first visit: one question, how to play, instead of a table full of pieces and a toolbar.
-  hello() { this.helloChose = false; $('#dlgHello').showModal(); },
+  hello() { this.helloChose = false; $('#helloSaved').hidden = !Store.list().length; $('#dlgHello').showModal(); },
   async helloPick(how) {
     this.helloChose = true;
     lsSet(HELLO_KEY, '1');
     $('#dlgHello').close();
     if (how === 'kids') { await Kids.enter(); await Kids.pick(); return; }
     if (how === 'choose') { this.openNew(); return; }
+    if (how === 'saved') { this.openSessions(); return; }
     // Both answers also become the starting point of the New puzzle dialog.
     const easy = how === 'relaxed', prefs = easy ? { N: 48, rotation: 'none' } : { N: 150, rotation: 'quarter' };
     NewDlg.prefer(prefs);
@@ -8746,7 +9153,7 @@ const UI = {
       });
       btn('Export', 'download', () => Game.exportRec(rec));
       btn('Delete', 'trash', async () => {
-        const ok = await this.confirm(`Delete “${rec.name}”?`, 'Its progress is removed from this browser' + (Cloud.state === 'on' ? ' and your account' : '') + '. This cannot be undone. Export it first if you want a copy.', 'Delete');
+        const ok = await this.confirm(`Delete “${rec.name}”?`, 'Its progress is removed from ' + (Sync.base ? 'the server, and so from every device' : 'this browser' + (Cloud.state === 'on' ? ' and your account' : '')) + '. This cannot be undone. Export it first if you want a copy.', 'Delete');
         if (!$('#dlgSessions').open) $('#dlgSessions').showModal();
         if (!ok) return;
         await Store.remove(rec.id);
@@ -10022,6 +10429,27 @@ const Game = {
     $('#away').hidden = true;
     if (rec) await this.open(rec); else { this.rec = null; await this.createDefault(); }
   },
+  // Take over a newer state of the puzzle on the table (from another device). When only the pieces moved it
+  // slips in without cutting everything again, and the view stays where it is.
+  async adopt(rec) {
+    const pz = this.pz;
+    this.dirty = false; this.savedTime = Math.round(this.elapsed()); this.scheduleSave.cancel();
+    if (!pz || JSON.stringify(rec.params) !== JSON.stringify(this.rec.params) || !pz.restore(rec.state, S.lockPlaced)) { await this.open(rec); return; }
+    this.pauseTimer();
+    this.rec = rec; Store.index.set(rec.id, rec);
+    this.stats = { ...newStats(), ...(rec.stats || {}) }; rec.stats = this.stats;
+    this.savedTime = Math.round(this.stats.elapsed);
+    Input.sel.clear(); Input.focus = null; Input.hover = null;
+    Tools.undoStack = []; Tools.clearHint(); R.flights = []; R.flash = []; R.cacheOK = false;
+    this.reveal = pz.complete ? { t0: performance.now() - 5000 } : null;
+    $('#done').hidden = true;
+    Trays.reset(); Trays.layout(); Trays.sync(true); Kids.paint();
+    if (S.kids && !pz.complete) { Kids.tidy(); fitAll(false); this.dirty = false; }
+    if (pz.complete && !S.kids) UI.showDone();
+    UI.updateUndo(); UI.updateRotPad(); UI.updateHud();
+    UI.toast('Picked up newer progress from another device.');
+    requestDraw();
+  },
   // The tab is looked at again. If it was asleep, another tab may have played on in the meantime.
   async wake() {
     const r = this.rec;
@@ -10030,6 +10458,7 @@ const Game = {
     let now = null;
     try { now = await Local.get(r.id); } catch { return; }
     if (now && this.rec === r && (now.updated || 0) > Math.max(had, r.updated || 0)) { Store.index.set(now.id, now); this.dirty = false; this.savedTime = Math.round(this.elapsed()); await this.open(now); UI.toast('Picked up the progress you made in another tab.'); }
+    Sync.round();
   },
 
   // Forget everything about the previous puzzle's interaction state.
@@ -10068,7 +10497,7 @@ const Game = {
     Trays.layout(); Kids.paint();
     // A child's puzzle comes back tidy, laid out for this screen (it may have been started on another).
     if (S.kids && rec.kids && !pz.complete) Kids.tidy();
-    if (rec.camera && !fresh && rec.camera.z && !S.kids) setCam({ z: rec.camera.z, ox: R.w / 2 - rec.camera.cx * rec.camera.z, oy: R.h / 2 - rec.camera.cy * rec.camera.z }, false);
+    if (rec.camera && !fresh && !S.kids && rec.camera.z > 0 && [rec.camera.z, rec.camera.cx, rec.camera.cy].every(Number.isFinite)) setCam({ z: rec.camera.z, ox: R.w / 2 - rec.camera.cx * rec.camera.z, oy: R.h / 2 - rec.camera.cy * rec.camera.z }, false);
     else fitAll(false);
     UI.hideBusy();
     UI.updateHud();
@@ -10254,7 +10683,7 @@ const Game = {
   },
   // A saved puzzle as it goes into a file, with its picture when that is the player's own.
   async packed(rec) {
-    const out = { record: rec };
+    const out = { record: { ...rec, sync: undefined } };
     if (rec.source.kind === 'upload') { const blob = await Store.getImage(rec); if (blob) out.image = await blobToDataURL(blob); }
     return out;
   },
@@ -10310,29 +10739,37 @@ const Game = {
   // It gets a new id, so importing the same export twice gives two copies; a backup keeps its ids.
   async importRecord(data, keepId = false) {
     const rec = data && data.record;
-    if (!rec || !rec.params) throw new Error('This file is not a Piecework export.');
-    const p = rec.params;
-    const okNum = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
-    if (!CUTS.some(c => c.id === p.cut) || !okNum(p.W, 32, 8192) || !okNum(p.H, 32, 8192) || !okNum(p.cols, 1, 400) || !okNum(p.rows, 1, 400) || !['none', 'quarter', 'free'].includes(p.rotation)) throw new Error('This export has settings Piecework cannot use.');
+    checkRecord(rec);
+    delete rec.sync;
     if (!keepId || !/^s_[a-z0-9]{4,40}$/.test(rec.id)) rec.id = uid('s_');
-    rec.updated = keepId && okNum(rec.updated, 1, Date.now()) ? rec.updated : Date.now();
-    // A thumbnail is shown as an image: only a picture inside the file, never an address on some server.
-    if (typeof rec.thumb !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(rec.thumb)) delete rec.thumb;
-    if (rec.kids !== undefined) rec.kids = !!rec.kids;
-    rec.name = String(rec.name || 'Imported puzzle').slice(0, 80);
-    rec.source = rec.source || {};
+    if (!keepId || !(rec.updated > 0 && rec.updated <= Date.now())) rec.updated = Date.now();
     if (rec.source.kind === 'upload') {
       const blob = dataURLToBlob(data.image);
       rec.source = { kind: 'upload', img: 'img_' + rec.id, asset: null };
       await Store.putImage(rec.source.img, blob);
       Store.uploadAsset(rec, blob);
-    } else if (rec.source.kind === 'photo') {
-      if (!photoById(rec.source.id)) throw new Error('This export uses a picture that this version of Piecework does not have.');
-    } else if (rec.source.kind !== 'sample') throw new Error('This export has no picture.');
+    }
     await Store.put(rec);
     return rec;
   },
 };
+
+// Check a saved puzzle that comes from outside (an import, a backup, the sync server) and drop or repair
+// what must not be trusted. Throws, with a message for the player, when it cannot be used at all.
+function checkRecord(rec) {
+  if (!rec || typeof rec !== 'object' || !rec.params) throw new Error('This file is not a Piecework export.');
+  const p = rec.params;
+  const okNum = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
+  if (!CUTS.some(c => c.id === p.cut) || !okNum(p.W, 32, 8192) || !okNum(p.H, 32, 8192) || !okNum(p.cols, 1, 400) || !okNum(p.rows, 1, 400) || !['none', 'quarter', 'free'].includes(p.rotation)) throw new Error('This export has settings Piecework cannot use.');
+  // A thumbnail is shown as an image: only a picture inside the file, never an address on some server.
+  if (typeof rec.thumb !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(rec.thumb)) delete rec.thumb;
+  if (rec.kids !== undefined) rec.kids = !!rec.kids;
+  rec.name = String(rec.name || 'Imported puzzle').slice(0, 80);
+  const src = rec.source || {};
+  if (src.kind === 'photo') { if (!photoById(src.id)) throw new Error('This export uses a picture that this version of Piecework does not have.'); }
+  else if (src.kind === 'upload') rec.source = { kind: 'upload', img: String(src.img || ''), asset: null };
+  else if (src.kind !== 'sample') throw new Error('This export has no picture.');
+}
 
 // The pictures Next puzzle chooses from: photographs, paintings and illustrations together. Small puzzles
 // leave out the pictures marked Hard and Expert (large even areas, very dark or very busy).
@@ -10391,13 +10828,13 @@ async function start(hot) {
   setInterval(() => Game.tick(), 1000);
   // Hidden tab: pause the timer and save at once; the music pauses too.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { Game.pauseTimer(); Game.flush(); cloudFlush(); } else Game.wake();
+    if (document.hidden) { Game.pauseTimer(); Game.flush(); cloudFlush(); Sync.last(); } else Game.wake();
     Music.visibility();
   });
   // Browsers only allow sound after the person interacts; any press may (re)start the chosen music.
   for (const ev of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(ev, () => Music.kick(), true);
   // Leaving the page: save at once.
-  window.addEventListener('pagehide', () => { Game.flush(); cloudFlush(); });
+  window.addEventListener('pagehide', () => { Game.flush(); cloudFlush(); Sync.last(); });
   // Re-read the accent colour when the system switches between light and dark.
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { R.markColor = null; requestDraw(); });
   // A host that reloads the page in place can ask for a snapshot first (claude.ai only).
@@ -10408,10 +10845,15 @@ async function start(hot) {
   Tabs.init();
   const [, taken] = await Promise.all([Store.init(), hot.sid ? new Set() : Tabs.others()]);
   const cloudReady = cloudInit();
+  Sync.init();
+  // With a server: first see what the other devices have done, but do not wait long for it.
+  if (Sync.base) await Promise.race([Sync.round(), sleep(2500)]);
   let rec = null;
   const usable = r => (r && !taken.has(r.id) && !!r.kids === S.kids ? r : null);
   for (const id of [hot.sid, ssGet(TAB_KEY), lsGet(LAST_KEY)]) if (!rec && id) rec = usable(await Store.get(id));
   if (!rec) { const list = await Store.refresh().catch(() => []); rec = list.find(usable) || null; }
+  // A new device on a shared server is asked how to play, instead of being handed somebody's puzzle.
+  if (Sync.base && !lsGet(LAST_KEY) && !lsGet(HELLO_KEY)) rec = null;
   if (!rec && Cloud.state === 'connecting') {
     await Promise.race([cloudReady, sleep(2500)]);
     if (Cloud.state === 'on') { const list = await Store.refresh().catch(() => []); rec = list.find(usable) || null; }
@@ -10420,8 +10862,10 @@ async function start(hot) {
   setTimeout(() => Store.refresh().then(list => Played.learn(list)).catch(() => {}), 1500);
   if (location.hash === '#kids' || S.kids) {
     // Kids mode, by address (…/#kids makes a good home-screen shortcut) or because it was on before.
+    // (On a shared server a puzzle this device has not had may be another child's: show the pictures then, where
+    // the ones already begun come first.)
     if (!(rec && rec.kids)) await Store.refresh().catch(() => []);
-    const mine = rec && rec.kids ? rec : Store.list().find(r => r.kids && !taken.has(r.id) && !(r.stats && r.stats.completedAt));
+    const mine = rec && rec.kids ? rec : Sync.base ? null : Store.list().find(r => r.kids && !taken.has(r.id) && !(r.stats && r.stats.completedAt));
     await Kids.enter();
     if (mine && !(mine.stats && mine.stats.completedAt)) await Game.open(mine);
     if (!Game.pz) await Kids.pick();
@@ -10447,7 +10891,7 @@ async function start(hot) {
 }
 
 // A small handle for the automated tests in test/ (and for poking around in the browser console).
-window.__piecework = { Mix, Played, Trays, Kids, Tabs, varietyPool, photos: () => PHOTO_SHOWN, drawn: () => DRAWN, cuts: () => CUTS.map(c => c.id), Game, Tools, Input, R, Store, Cloud, Music, UI, NewDlg, PhotoLib, photoIds: () => PHOTO_SHOWN.map(p => p.id), drawnIds: () => DRAWN.map(d => d.id), hitAt: (x, y) => { const [wx, wy] = s2w(x, y), h = hitTest(wx, wy); return h ? h.pid : null; }, motionOK: () => motionOK(), renderMusic: renderMusicOffline, musicStyles: () => MUSIC_STYLES.map(m => m[0]), settings: () => S, setSetting, sampleIds: () => SAMPLES.map(s => s.id), renderSample: (id, w, h) => renderSample(sampleById(id), w, h), bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) renderScene(R.ctx, null); return (performance.now() - t0) / n; } };
+window.__piecework = { Sync, sumOf, Mix, Played, Trays, Kids, Tabs, varietyPool, photos: () => PHOTO_SHOWN, drawn: () => DRAWN, cuts: () => CUTS.map(c => c.id), Game, Tools, Input, R, Store, Cloud, Music, UI, NewDlg, PhotoLib, photoIds: () => PHOTO_SHOWN.map(p => p.id), drawnIds: () => DRAWN.map(d => d.id), hitAt: (x, y) => { const [wx, wy] = s2w(x, y), h = hitTest(wx, wy); return h ? h.pid : null; }, motionOK: () => motionOK(), renderMusic: renderMusicOffline, musicStyles: () => MUSIC_STYLES.map(m => m[0]), settings: () => S, setSetting, sampleIds: () => SAMPLES.map(s => s.id), renderSample: (id, w, h) => renderSample(sampleById(id), w, h), bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) renderScene(R.ctx, null); return (performance.now() - t0) / n; } };
 // Start now, or when a host that reloads pages in place says it is ready.
 if (window.claude && window.claude.hot && typeof window.claude.hot.ready === 'function') window.claude.hot.ready(start);
 else start((window.claude && window.claude.hot && window.claude.hot.data) || {});

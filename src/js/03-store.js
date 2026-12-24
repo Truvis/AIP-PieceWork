@@ -1,7 +1,8 @@
 // 03-store.js — saving. Settings live in localStorage; puzzles and uploaded pictures live in IndexedDB
 // (or in memory when the browser blocks storage). A host page that provides window.claude (the claude.ai
-// artifact viewer) can also sync puzzles to the viewer's account and offer downloads. On GitHub Pages
-// or any ordinary web host there is no window.claude, so everything stays in the visitor's browser.
+// artifact viewer) can also sync puzzles to the viewer's account and offer downloads. The Docker image keeps
+// them on its server as well (03c-sync.js). On GitHub Pages, any other web host, or as a single file there is
+// neither, so everything stays in the visitor's browser.
 /* ───────────────────────── persistence ─────────────────────────
    Sessions are written to IndexedDB on this device first. Inside claude.ai,
    when the db capability is available, the same record is also synced to the
@@ -105,6 +106,18 @@ const Local = (() => {
     get: id => tx('sessions', 'readonly', (s, m) => (m ? m.get(id) : s.get(id))),
     put: rec => tx('sessions', 'readwrite', (s, m) => (m ? void m.set(rec.id, rec) : s.put(rec))),
     del: id => tx('sessions', 'readwrite', (s, m) => (m ? void m.delete(id) : s.delete(id))),
+    // Change one saved puzzle depending on what is stored right now, in one step that nothing can come between.
+    // fn gets the stored record (or null) and returns the new one, null to delete it, or undefined to leave it
+    // alone. Resolves true when something was changed.
+    async edit(id, fn) {
+      let done = false;
+      const apply = (cur, put, del) => { const v = fn(cur || null); if (v === undefined) return; if (v === null) del(); else put(v); done = true; };
+      await tx('sessions', 'readwrite', (s, m) => {
+        if (m) apply(m.get(id), v => m.set(id, v), () => m.delete(id));
+        else s.get(id).onsuccess = e => apply(e.target.result, v => s.put(v), () => s.delete(id));
+      });
+      return done;
+    },
     // Uploaded pictures: stored as raw bytes plus their MIME type.
     async putImg(k, blob) {
       const buf = await blob.arrayBuffer();
@@ -198,6 +211,7 @@ const Store = {
   // Load local records, then merge synced ones. A synced copy wins when it is more than a second newer,
   // and is then written back locally.
   async refresh() {
+    if (Sync.base) await withTimeout(Sync.round(), 6000).catch(() => {});
     let local = [];
     try { local = (await Local.all()) || []; } catch { local = []; }
     // A puzzle deleted in another tab is gone here too (never the one on the table, which is about to be saved).
@@ -234,6 +248,7 @@ const Store = {
     this.index.set(rec.id, rec);
     try { await Local.put(rec); } catch { /* memory only */ }
     if (cloud) cloudQueue(rec);
+    Sync.soon();
   },
   // Delete a puzzle, and its uploaded picture once no other saved puzzle uses that picture.
   async remove(id) {
@@ -241,6 +256,7 @@ const Store = {
     this.index.delete(id);
     try { await Local.del(id); } catch { /* ignore */ }
     cloudDelete(id);
+    if (rec) Sync.deleted(rec);
     if (rec && rec.source && rec.source.kind === 'upload') {
       const others = this.list().filter(r => r.source && r.source.img === rec.source.img);
       if (!others.length) {
@@ -255,6 +271,8 @@ const Store = {
   async getImage(rec) {
     const src = rec.source || {};
     try { const b = await Local.getImg(src.img); if (b) return b; } catch { /* fall through */ }
+    const got = await Sync.picture(src.img);
+    if (got) { Local.putImg(src.img, got).catch(() => {}); return got; }
     if (src.asset) {
       try {
         const res = await withTimeout(fetch('/_blob/' + src.asset), 20000);
@@ -274,6 +292,7 @@ const Store = {
   },
   // One sentence for the Saved puzzles dialog saying where progress is kept.
   describe() {
+    if (Sync.base) return Sync.describe();
     if (Cloud.state === 'on') return { on: true, text: Cloud.note || 'Saved to your account and this browser. Progress follows you to other devices.' };
     if (Cloud.state === 'connecting') return { on: false, text: 'Connecting to your account…' };
     if (this.mode === 'memory') return { on: false, text: 'This browser view blocks storage. Progress lasts until you close the page; use Export to keep a copy.' };

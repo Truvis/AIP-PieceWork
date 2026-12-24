@@ -17,6 +17,7 @@ the files here, never `index.html` itself: the next build overwrites it.
 | `js/02g-mix.js`, `02g-mix-data.js` | variety: what has been played, the next picture and cut, the puzzle of the day; the main colour of each picture (generated) |
 | `js/03-store.js` | saving: settings in localStorage, puzzles and uploaded pictures in IndexedDB |
 | `js/03b-tabs.js` | one puzzle, one tab: handing a puzzle from one browser tab to another |
+| `js/03c-sync.js` | saved puzzles on the Docker host, shared between devices (does nothing without a server) |
 | `js/04-engine.js` | the puzzle model: groups, joins, snapping, trays, saving and restoring the table |
 | `js/05-render.js` | drawing the table, pieces, shadows and highlights |
 | `js/05b-music.js` | background music synthesised with the Web Audio API, and looping a music file of your own |

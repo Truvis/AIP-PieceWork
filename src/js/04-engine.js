@@ -350,7 +350,8 @@ class Puzzle {
     if (!st || !Array.isArray(st.g)) return false;
     const seen = new Uint8Array(this.N);
     let count = 0;
-    for (const a of st.g) for (const pid of a.slice(5)) { if (pid < 0 || pid >= this.N || seen[pid]) return false; seen[pid] = 1; count++; }
+    for (const a of st.g) if (!Array.isArray(a) || a.length < 6 || ![a[0], a[1], a[2]].every(Number.isFinite)) return false;
+    for (const a of st.g) for (const pid of a.slice(5)) { if (!Number.isInteger(pid) || pid < 0 || pid >= this.N || seen[pid]) return false; seen[pid] = 1; count++; }
     if (count !== this.N) return false;
     this.groups.clear(); this.nextId = 1; this.zTop = 1; this.zLow = -1e9; this.mergedInto = null;
     for (const a of st.g) {
@@ -359,7 +360,7 @@ class Puzzle {
     }
     this.restoreTrays(st.trays);
     this.relock(lockPlaced);
-    this.labels = Array.isArray(st.labels) ? st.labels : [];
+    this.labels = (Array.isArray(st.labels) ? st.labels : []).filter(l => l && Number.isFinite(l.x) && Number.isFinite(l.y) && typeof l.text === 'string').slice(0, 200);
     return true;
   }
   // Restore the trays from a saved puzzle, which may be an imported file: anything malformed is dropped.

@@ -155,6 +155,27 @@ const Game = {
     $('#away').hidden = true;
     if (rec) await this.open(rec); else { this.rec = null; await this.createDefault(); }
   },
+  // Take over a newer state of the puzzle on the table (from another device). When only the pieces moved it
+  // slips in without cutting everything again, and the view stays where it is.
+  async adopt(rec) {
+    const pz = this.pz;
+    this.dirty = false; this.savedTime = Math.round(this.elapsed()); this.scheduleSave.cancel();
+    if (!pz || JSON.stringify(rec.params) !== JSON.stringify(this.rec.params) || !pz.restore(rec.state, S.lockPlaced)) { await this.open(rec); return; }
+    this.pauseTimer();
+    this.rec = rec; Store.index.set(rec.id, rec);
+    this.stats = { ...newStats(), ...(rec.stats || {}) }; rec.stats = this.stats;
+    this.savedTime = Math.round(this.stats.elapsed);
+    Input.sel.clear(); Input.focus = null; Input.hover = null;
+    Tools.undoStack = []; Tools.clearHint(); R.flights = []; R.flash = []; R.cacheOK = false;
+    this.reveal = pz.complete ? { t0: performance.now() - 5000 } : null;
+    $('#done').hidden = true;
+    Trays.reset(); Trays.layout(); Trays.sync(true); Kids.paint();
+    if (S.kids && !pz.complete) { Kids.tidy(); fitAll(false); this.dirty = false; }
+    if (pz.complete && !S.kids) UI.showDone();
+    UI.updateUndo(); UI.updateRotPad(); UI.updateHud();
+    UI.toast('Picked up newer progress from another device.');
+    requestDraw();
+  },
   // The tab is looked at again. If it was asleep, another tab may have played on in the meantime.
   async wake() {
     const r = this.rec;
@@ -163,6 +184,7 @@ const Game = {
     let now = null;
     try { now = await Local.get(r.id); } catch { return; }
     if (now && this.rec === r && (now.updated || 0) > Math.max(had, r.updated || 0)) { Store.index.set(now.id, now); this.dirty = false; this.savedTime = Math.round(this.elapsed()); await this.open(now); UI.toast('Picked up the progress you made in another tab.'); }
+    Sync.round();
   },
 
   // Forget everything about the previous puzzle's interaction state.
@@ -201,7 +223,7 @@ const Game = {
     Trays.layout(); Kids.paint();
     // A child's puzzle comes back tidy, laid out for this screen (it may have been started on another).
     if (S.kids && rec.kids && !pz.complete) Kids.tidy();
-    if (rec.camera && !fresh && rec.camera.z && !S.kids) setCam({ z: rec.camera.z, ox: R.w / 2 - rec.camera.cx * rec.camera.z, oy: R.h / 2 - rec.camera.cy * rec.camera.z }, false);
+    if (rec.camera && !fresh && !S.kids && rec.camera.z > 0 && [rec.camera.z, rec.camera.cx, rec.camera.cy].every(Number.isFinite)) setCam({ z: rec.camera.z, ox: R.w / 2 - rec.camera.cx * rec.camera.z, oy: R.h / 2 - rec.camera.cy * rec.camera.z }, false);
     else fitAll(false);
     UI.hideBusy();
     UI.updateHud();
@@ -387,7 +409,7 @@ const Game = {
   },
   // A saved puzzle as it goes into a file, with its picture when that is the player's own.
   async packed(rec) {
-    const out = { record: rec };
+    const out = { record: { ...rec, sync: undefined } };
     if (rec.source.kind === 'upload') { const blob = await Store.getImage(rec); if (blob) out.image = await blobToDataURL(blob); }
     return out;
   },
@@ -443,29 +465,37 @@ const Game = {
   // It gets a new id, so importing the same export twice gives two copies; a backup keeps its ids.
   async importRecord(data, keepId = false) {
     const rec = data && data.record;
-    if (!rec || !rec.params) throw new Error('This file is not a Piecework export.');
-    const p = rec.params;
-    const okNum = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
-    if (!CUTS.some(c => c.id === p.cut) || !okNum(p.W, 32, 8192) || !okNum(p.H, 32, 8192) || !okNum(p.cols, 1, 400) || !okNum(p.rows, 1, 400) || !['none', 'quarter', 'free'].includes(p.rotation)) throw new Error('This export has settings Piecework cannot use.');
+    checkRecord(rec);
+    delete rec.sync;
     if (!keepId || !/^s_[a-z0-9]{4,40}$/.test(rec.id)) rec.id = uid('s_');
-    rec.updated = keepId && okNum(rec.updated, 1, Date.now()) ? rec.updated : Date.now();
-    // A thumbnail is shown as an image: only a picture inside the file, never an address on some server.
-    if (typeof rec.thumb !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(rec.thumb)) delete rec.thumb;
-    if (rec.kids !== undefined) rec.kids = !!rec.kids;
-    rec.name = String(rec.name || 'Imported puzzle').slice(0, 80);
-    rec.source = rec.source || {};
+    if (!keepId || !(rec.updated > 0 && rec.updated <= Date.now())) rec.updated = Date.now();
     if (rec.source.kind === 'upload') {
       const blob = dataURLToBlob(data.image);
       rec.source = { kind: 'upload', img: 'img_' + rec.id, asset: null };
       await Store.putImage(rec.source.img, blob);
       Store.uploadAsset(rec, blob);
-    } else if (rec.source.kind === 'photo') {
-      if (!photoById(rec.source.id)) throw new Error('This export uses a picture that this version of Piecework does not have.');
-    } else if (rec.source.kind !== 'sample') throw new Error('This export has no picture.');
+    }
     await Store.put(rec);
     return rec;
   },
 };
+
+// Check a saved puzzle that comes from outside (an import, a backup, the sync server) and drop or repair
+// what must not be trusted. Throws, with a message for the player, when it cannot be used at all.
+function checkRecord(rec) {
+  if (!rec || typeof rec !== 'object' || !rec.params) throw new Error('This file is not a Piecework export.');
+  const p = rec.params;
+  const okNum = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
+  if (!CUTS.some(c => c.id === p.cut) || !okNum(p.W, 32, 8192) || !okNum(p.H, 32, 8192) || !okNum(p.cols, 1, 400) || !okNum(p.rows, 1, 400) || !['none', 'quarter', 'free'].includes(p.rotation)) throw new Error('This export has settings Piecework cannot use.');
+  // A thumbnail is shown as an image: only a picture inside the file, never an address on some server.
+  if (typeof rec.thumb !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(rec.thumb)) delete rec.thumb;
+  if (rec.kids !== undefined) rec.kids = !!rec.kids;
+  rec.name = String(rec.name || 'Imported puzzle').slice(0, 80);
+  const src = rec.source || {};
+  if (src.kind === 'photo') { if (!photoById(src.id)) throw new Error('This export uses a picture that this version of Piecework does not have.'); }
+  else if (src.kind === 'upload') rec.source = { kind: 'upload', img: String(src.img || ''), asset: null };
+  else if (src.kind !== 'sample') throw new Error('This export has no picture.');
+}
 
 // The pictures Next puzzle chooses from: photographs, paintings and illustrations together. Small puzzles
 // leave out the pictures marked Hard and Expert (large even areas, very dark or very busy).
@@ -524,13 +554,13 @@ async function start(hot) {
   setInterval(() => Game.tick(), 1000);
   // Hidden tab: pause the timer and save at once; the music pauses too.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { Game.pauseTimer(); Game.flush(); cloudFlush(); } else Game.wake();
+    if (document.hidden) { Game.pauseTimer(); Game.flush(); cloudFlush(); Sync.last(); } else Game.wake();
     Music.visibility();
   });
   // Browsers only allow sound after the person interacts; any press may (re)start the chosen music.
   for (const ev of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(ev, () => Music.kick(), true);
   // Leaving the page: save at once.
-  window.addEventListener('pagehide', () => { Game.flush(); cloudFlush(); });
+  window.addEventListener('pagehide', () => { Game.flush(); cloudFlush(); Sync.last(); });
   // Re-read the accent colour when the system switches between light and dark.
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { R.markColor = null; requestDraw(); });
   // A host that reloads the page in place can ask for a snapshot first (claude.ai only).
@@ -541,10 +571,15 @@ async function start(hot) {
   Tabs.init();
   const [, taken] = await Promise.all([Store.init(), hot.sid ? new Set() : Tabs.others()]);
   const cloudReady = cloudInit();
+  Sync.init();
+  // With a server: first see what the other devices have done, but do not wait long for it.
+  if (Sync.base) await Promise.race([Sync.round(), sleep(2500)]);
   let rec = null;
   const usable = r => (r && !taken.has(r.id) && !!r.kids === S.kids ? r : null);
   for (const id of [hot.sid, ssGet(TAB_KEY), lsGet(LAST_KEY)]) if (!rec && id) rec = usable(await Store.get(id));
   if (!rec) { const list = await Store.refresh().catch(() => []); rec = list.find(usable) || null; }
+  // A new device on a shared server is asked how to play, instead of being handed somebody's puzzle.
+  if (Sync.base && !lsGet(LAST_KEY) && !lsGet(HELLO_KEY)) rec = null;
   if (!rec && Cloud.state === 'connecting') {
     await Promise.race([cloudReady, sleep(2500)]);
     if (Cloud.state === 'on') { const list = await Store.refresh().catch(() => []); rec = list.find(usable) || null; }
@@ -553,8 +588,10 @@ async function start(hot) {
   setTimeout(() => Store.refresh().then(list => Played.learn(list)).catch(() => {}), 1500);
   if (location.hash === '#kids' || S.kids) {
     // Kids mode, by address (…/#kids makes a good home-screen shortcut) or because it was on before.
+    // (On a shared server a puzzle this device has not had may be another child's: show the pictures then, where
+    // the ones already begun come first.)
     if (!(rec && rec.kids)) await Store.refresh().catch(() => []);
-    const mine = rec && rec.kids ? rec : Store.list().find(r => r.kids && !taken.has(r.id) && !(r.stats && r.stats.completedAt));
+    const mine = rec && rec.kids ? rec : Sync.base ? null : Store.list().find(r => r.kids && !taken.has(r.id) && !(r.stats && r.stats.completedAt));
     await Kids.enter();
     if (mine && !(mine.stats && mine.stats.completedAt)) await Game.open(mine);
     if (!Game.pz) await Kids.pick();
@@ -580,7 +617,7 @@ async function start(hot) {
 }
 
 // A small handle for the automated tests in test/ (and for poking around in the browser console).
-window.__piecework = { Mix, Played, Trays, Kids, Tabs, varietyPool, photos: () => PHOTO_SHOWN, drawn: () => DRAWN, cuts: () => CUTS.map(c => c.id), Game, Tools, Input, R, Store, Cloud, Music, UI, NewDlg, PhotoLib, photoIds: () => PHOTO_SHOWN.map(p => p.id), drawnIds: () => DRAWN.map(d => d.id), hitAt: (x, y) => { const [wx, wy] = s2w(x, y), h = hitTest(wx, wy); return h ? h.pid : null; }, motionOK: () => motionOK(), renderMusic: renderMusicOffline, musicStyles: () => MUSIC_STYLES.map(m => m[0]), settings: () => S, setSetting, sampleIds: () => SAMPLES.map(s => s.id), renderSample: (id, w, h) => renderSample(sampleById(id), w, h), bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) renderScene(R.ctx, null); return (performance.now() - t0) / n; } };
+window.__piecework = { Sync, sumOf, Mix, Played, Trays, Kids, Tabs, varietyPool, photos: () => PHOTO_SHOWN, drawn: () => DRAWN, cuts: () => CUTS.map(c => c.id), Game, Tools, Input, R, Store, Cloud, Music, UI, NewDlg, PhotoLib, photoIds: () => PHOTO_SHOWN.map(p => p.id), drawnIds: () => DRAWN.map(d => d.id), hitAt: (x, y) => { const [wx, wy] = s2w(x, y), h = hitTest(wx, wy); return h ? h.pid : null; }, motionOK: () => motionOK(), renderMusic: renderMusicOffline, musicStyles: () => MUSIC_STYLES.map(m => m[0]), settings: () => S, setSetting, sampleIds: () => SAMPLES.map(s => s.id), renderSample: (id, w, h) => renderSample(sampleById(id), w, h), bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) renderScene(R.ctx, null); return (performance.now() - t0) / n; } };
 // Start now, or when a host that reloads pages in place says it is ready.
 if (window.claude && window.claude.hot && typeof window.claude.hot.ready === 'function') window.claude.hot.ready(start);
 else start((window.claude && window.claude.hot && window.claude.hot.data) || {});

@@ -1,11 +1,15 @@
 # compose.yaml: run Piecework in a container.
 #
 #   docker compose up -d --build     start it (and rebuild after an update)
-#   docker compose down              stop it
+#   docker compose down              stop it; the saved puzzles stay
 #
 # Then open http://localhost:8080/ , or http://<this computer>:8080/ from a tablet on the same network, with
-# /#kids at the end to go straight to Kids mode. Saved puzzles live in the browser and belong to the exact
-# address (name and port), so keep it the same; "Back up all" in Saved puzzles moves them to another one.
+# /#kids at the end to go straight to Kids mode.
+#
+# Saved puzzles, and pictures that players upload, are kept in the volume "puzzles" on this computer and shared
+# by every device that opens the game. There are no accounts: whoever can reach the port can see, change and
+# delete them. Copy them out with:  docker compose cp piecework:/data ./piecework-backup
+# Only "docker compose down --volumes" deletes them.
 services:
   piecework:
     build: .
@@ -13,7 +17,14 @@ services:
     ports:
       # Reachable from the local network. For this computer only, write "127.0.0.1:8080:8080".
       - "${PIECEWORK_PORT:-8080}:8080"
-    # Locked down: no writable files except a small /tmp, no Linux capabilities, no way to gain any.
+    environment:
+      # Real domain names the game is reached under (behind a reverse proxy, say), separated by spaces. IP
+      # addresses, localhost, plain computer names and names ending in .local, .lan or .home always work.
+      PIECEWORK_HOSTS: "${PIECEWORK_HOSTS:-}"
+    volumes:
+      - puzzles:/data
+    # Locked down: nothing can be written except the volume and a small /tmp, no Linux capabilities, no way
+    # to gain any.
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -22,3 +33,5 @@ services:
     mem_limit: 128m
     pids_limit: 64
     restart: unless-stopped
+volumes:
+  puzzles:

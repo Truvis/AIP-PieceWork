@@ -11,19 +11,20 @@ export async function makeSuite() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
   const results = [], errs = [];
   const check = (name, ok, detail = '') => { results.push(!!ok); console.log(ok ? 'PASS' : 'FAIL', name, detail === '' ? '' : '· ' + String(detail).slice(0, 220)); };
-  const watch = page => {
+  // ignore: an error message a test provokes on purpose.
+  const watch = (page, ignore) => {
     page.on('pageerror', e => errs.push('pageerror: ' + (e.stack || e.message)));
-    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text()) && !(ignore && ignore.test(m.text()))) errs.push(m.text()); });
     return page;
   };
   // hello: false skips the first-visit question. hash: appended to the address. init: script run before the page's own.
-  async function open({ hello = false, hash = '', url = URL_, init, wait = true, ...ctxOpts } = {}) {
+  async function open({ hello = false, hash = '', url = URL_, init, wait = true, ignore, ...ctxOpts } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...ctxOpts });
     if (!hello) await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } });
     if (init) await ctx.addInitScript(init);
     // (Fail within seconds, not Playwright's 30: a missing element here never turns up later.)
     ctx.setDefaultTimeout(8000);
-    const page = watch(await ctx.newPage());
+    const page = watch(await ctx.newPage(), ignore);
     await page.goto(url + hash);
     if (wait) await ready(page);
     return { ctx, page };

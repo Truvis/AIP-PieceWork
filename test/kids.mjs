@@ -21,7 +21,7 @@ const tidy = page => G(page, () => {
 async function firstVisit() {
   const { page } = await open({ hello: true, wait: false });
   await page.waitForSelector('#dlgHello[open]');
-  check('a first visit asks how to play', (await page.$$('#dlgHello [data-hello]')).length === 4);
+  check('a first visit asks how to play (without a server, nothing about shared puzzles)', (await page.$$('#dlgHello [data-hello]:not([hidden])')).length === 4);
   await page.click('[data-hello=relaxed]'); await ready(page);
   const r = await G(page, () => { const w = window.__piecework, p = w.Game.pz.p; return { rot: p.rotation, N: w.Game.pz.N, ghost: w.settings().ghost, lvl: [...w.photos(), ...w.drawn()].find(x => x.id === w.Game.rec.source.id).level }; });
   check('Relaxed: about 48 upright pieces, an easier picture, faint in the frame', r.rot === 'none' && Math.abs(r.N - 48) <= 8 && r.ghost > 0 && /Easy|Medium/.test(r.lvl), JSON.stringify(r));

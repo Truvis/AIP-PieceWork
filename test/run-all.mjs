@@ -34,6 +34,8 @@ const SUITES = [
   { name: 'mix', file: 'test/mix.mjs', limit: 120 },                       // variety: no repeats, puzzle of the day
   { name: 'trays', file: 'test/trays.mjs', limit: 180 },                   // putting pieces aside
   { name: 'sessions', file: 'test/sessions.mjs', limit: 180 },             // many puzzles, two tabs, backup
+  { name: 'sync-model', file: 'test/sync-model.cjs', limit: 120, browser: false }, // the sync rules under random conditions
+  { name: 'sync', file: 'test/sync.mjs', limit: 180 },                     // devices sharing puzzles through a server
   { name: 'kids', file: 'test/kids.mjs', limit: 180 },                     // first visit and Kids mode
   { name: 'standalone', file: 'test/standalone.mjs', limit: 180 },         // the single file, from disk (needs Pillow)
   { name: 'free', file: 'test/free.mjs', limit: 300 },                     // free rotation, frameless

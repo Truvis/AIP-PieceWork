@@ -9,10 +9,11 @@ synthesised in the browser.
 
 ![A 150-piece puzzle of a resting tiger on the green table: the border and most of the picture are assembled, and the remaining loose pieces are scattered around it. The puzzle's name and progress (110 of 150, 73%) are at the top left and the toolbar is at the bottom.](docs/images/hero.jpg)
 
-There is no server-side code and no account. Everything the game needs (scripts, styles, fonts,
+There is no account and no program on a server. Everything the game needs (scripts, styles, fonts,
 illustrations, music) is inside `index.html`; the only files it ever requests are the photos in
 `photos/`, from the same place as the page. It never contacts another server (`test/offline.mjs`
-checks this). Saved puzzles and settings stay in your browser's own storage.
+checks this). Saved puzzles and settings stay in your browser's own storage; only the Docker edition also keeps
+puzzles on the computer it runs on.
 
 ## A look around
 
@@ -70,6 +71,13 @@ finished. Different puzzles can be open in different tabs; opening one that is o
 so two tabs never overwrite each other. **Back up all** puts everything into one file, and **Import** reads
 it back on another device.
 
+Where they are saved depends on how the game runs:
+
+| Playing from | Puzzles are saved |
+|---|---|
+| the single file, `index.html`, GitHub Pages or any web host | in the browser, on that device |
+| Docker | in the browser **and** on the Docker host, shared by every device that opens it |
+
 ### Help when you want it
 
 Each press of **Hint** goes one step further: circle a piece that fits, show where it goes, turn it,
@@ -103,11 +111,34 @@ docker compose up -d --build
 ```
 
 Then open http://localhost:8080/, or `http://<this computer>:8080/` from a tablet on the same network (add
-`#kids` for Kids mode). `PIECEWORK_PORT=9000` in front of the command picks another port. The container is a
-plain file server: it runs as an ordinary user, cannot write to its own files, and sends a policy that lets
-the page run only its own script. It keeps no data. Saved puzzles stay in each browser and belong to the
-exact address, so keep the name and port the same, or move them with **Back up all** and **Import**. Anyone
-who can reach the port can play; for this computer only, change the port line in `compose.yaml` as noted there.
+`#kids` for Kids mode). `PIECEWORK_PORT=9000` in front of the command picks another port.
+
+*Saved puzzles* are kept in a Docker volume on that computer and shared by every device: start on the laptop,
+go on with the tablet. Each browser keeps its own copy too, so the game goes on when the server is off and
+catches up later. If two devices play the same puzzle at the same time, nothing is overwritten: both versions
+stay, one of them as "Name (2)". `docker compose down` keeps the puzzles. To copy them out:
+
+```bash
+docker compose cp piecework:/data ./piecework-backup
+```
+
+*Who can see them:* there are no accounts. Whoever can reach the port can play, and can see, change and delete
+the saved puzzles, **including pictures uploaded from a device**. That suits a home network. For this computer
+only, change the port line in `compose.yaml` as noted there. Do not put it on the internet without a reverse
+proxy that asks for a password.
+
+*Under a real domain* (behind such a proxy) name it, or saved puzzles stay in each browser:
+
+```bash
+PIECEWORK_HOSTS=puzzles.example.com docker compose up -d --build
+```
+
+Addresses like `192.168.1.20`, `localhost`, `nas` or `nas.local` always work. Other names are refused because a
+website elsewhere could point a name of its own at your server (DNS rebinding).
+
+*Inside* it is only nginx, handing out files and storing puzzles as files, with no program of its own. It runs
+as an ordinary user, can write to the volume and nothing else, and lets the page run only its own script. There
+is no limit on how much can be stored, except the size of a single file.
 
 **As one single file, pictures included.** With Python 3 and [Pillow](https://pypi.org/project/pillow/):
 
@@ -168,9 +199,10 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` builds the page, starts a local server and runs 17 test suites (several minutes) that
+`npm test` builds the page, starts a local server and runs 19 test suites (several minutes) that
 drive the game in a real browser: geometry, loading, the no-outside-requests check, both galleries,
-whole games by mouse, keyboard and touch, variety, trays, sessions, Kids mode, the single-file edition,
+whole games by mouse, keyboard and touch, variety, trays, sessions, syncing between devices, Kids mode, the
+single-file edition,
 every setting, saving, music. `npm run test:docker` builds the container and checks it. See `test/README.md`, which
 also explains how to point the tests at your published site.
 
@@ -185,7 +217,7 @@ also explains how to point the tests at your published site.
 | `build.mjs` | the build: one self-contained `index.html` |
 | `test/` | the automated tests and the local server |
 | `tools/` | sprite sheets, credits, picture sources, screenshots, review and music tools |
-| `Dockerfile`, `compose.yaml`, `docker/` | the container: nginx serving the page and the pictures |
+| `Dockerfile`, `compose.yaml`, `docker/` | the container: nginx serving the game and keeping saved puzzles |
 | `docs/RESEARCH.md` | what players and studies say about jigsaws, and what this game does about it |
 | `docs/images/` | the screenshots in this README, written by `tools/readme-screens.mjs` |
 | `CREDITS.md`, `LICENSES/` | who made the pictures and fonts, under which licence; the licence texts |

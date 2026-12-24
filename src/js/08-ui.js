@@ -352,13 +352,14 @@ const UI = {
     return new Promise(res => d.addEventListener('close', () => res(d.returnValue), { once: true }));
   },
   // The first visit: one question, how to play, instead of a table full of pieces and a toolbar.
-  hello() { this.helloChose = false; $('#dlgHello').showModal(); },
+  hello() { this.helloChose = false; $('#helloSaved').hidden = !Store.list().length; $('#dlgHello').showModal(); },
   async helloPick(how) {
     this.helloChose = true;
     lsSet(HELLO_KEY, '1');
     $('#dlgHello').close();
     if (how === 'kids') { await Kids.enter(); await Kids.pick(); return; }
     if (how === 'choose') { this.openNew(); return; }
+    if (how === 'saved') { this.openSessions(); return; }
     // Both answers also become the starting point of the New puzzle dialog.
     const easy = how === 'relaxed', prefs = easy ? { N: 48, rotation: 'none' } : { N: 150, rotation: 'quarter' };
     NewDlg.prefer(prefs);
@@ -436,7 +437,7 @@ const UI = {
       });
       btn('Export', 'download', () => Game.exportRec(rec));
       btn('Delete', 'trash', async () => {
-        const ok = await this.confirm(`Delete “${rec.name}”?`, 'Its progress is removed from this browser' + (Cloud.state === 'on' ? ' and your account' : '') + '. This cannot be undone. Export it first if you want a copy.', 'Delete');
+        const ok = await this.confirm(`Delete “${rec.name}”?`, 'Its progress is removed from ' + (Sync.base ? 'the server, and so from every device' : 'this browser' + (Cloud.state === 'on' ? ' and your account' : '')) + '. This cannot be undone. Export it first if you want a copy.', 'Delete');
         if (!$('#dlgSessions').open) $('#dlgSessions').showModal();
         if (!ok) return;
         await Store.remove(rec.id);
