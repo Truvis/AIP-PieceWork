@@ -160,6 +160,21 @@ read their pixels, so sorting pieces by colour does not work for them; serve the
 `.nojekyll` tells GitHub Pages to publish the files exactly as they are instead of running them
 through its Jekyll site generator, which is slower and not needed for a page that is already built.
 
+## Which browsers
+
+| Browser | Oldest version that works | From |
+|---|---|---|
+| Chrome, on computers and Android | 88 | January 2021 |
+| Edge | 88 | January 2021 |
+| Firefox, on computers and Android | 98 | March 2022 |
+| Safari on a Mac | 15.4 | March 2022 |
+| Any browser on an iPhone or iPad | iOS or iPadOS 15.4 | March 2022 |
+| Opera / Samsung Internet | 74 / 15 | February / August 2021 |
+
+An older browser gets a message that says so. JavaScript has to be on. The three ways to run the game (web host,
+single file, Docker) need the same. [docs/BROWSERS.md](docs/BROWSERS.md) tells what was tested, how, and what
+sets each limit.
+
 ## Change it
 
 The page is built from the sources in `src/` (see `src/README.md` for a map). After editing them, run
@@ -203,7 +218,8 @@ npm test
 drive the game in a real browser: geometry, loading, the no-outside-requests check, both galleries,
 whole games by mouse, keyboard and touch, variety, trays, sessions, syncing between devices, Kids mode, the
 single-file edition,
-every setting, saving, music. `npm run test:docker` builds the container and checks it. See `test/README.md`, which
+every setting, saving, music. `npm run test:docker` builds the container and checks it, and
+`npm run test:browsers` plays the game in Firefox and WebKit as well. See `test/README.md`, which
 also explains how to point the tests at your published site.
 
 ## Layout
@@ -218,6 +234,7 @@ also explains how to point the tests at your published site.
 | `test/` | the automated tests and the local server |
 | `tools/` | sprite sheets, credits, picture sources, screenshots, review and music tools |
 | `Dockerfile`, `compose.yaml`, `docker/` | the container: nginx serving the game and keeping saved puzzles |
+| `docs/BROWSERS.md` | the oldest browsers that work, what was tested, and what sets the limits |
 | `docs/RESEARCH.md` | what players and studies say about jigsaws, and what this game does about it |
 | `docs/images/` | the screenshots in this README, written by `tools/readme-screens.mjs` |
 | `CREDITS.md`, `LICENSES/` | who made the pictures and fonts, under which licence; the licence texts |

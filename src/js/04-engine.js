@@ -101,6 +101,16 @@ class Puzzle {
     g.wb = [a, b, c, d]; g.wbKey = key;
     return g.wb;
   }
+  // The same, but exact: along the real outline, where worldBox takes in the curves' control points and is up to
+  // a fifth too large. Slower, so only for small numbers of pieces.
+  outlineBox(g) {
+    const b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const pid of g.pieces) for (const q of loopPolyline(this.pieces[pid].loop, this.edges, 6)) {
+      const [x, y] = this.w(g, q[0], q[1]);
+      if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y;
+    }
+    return b;
+  }
   // Is the group in its home position, i.e. exactly placed in the frame?
   atHome(g) { return Math.abs(g.x) < 0.01 && Math.abs(g.y) < 0.01 && Math.abs(angDiff(g.r, 0)) < 0.01; }
   // Do two groups have the same transform (within a small tolerance)? If so they belong together.
@@ -284,12 +294,13 @@ class Puzzle {
   besideFrame(rng, viewAspect) {
     const loose = rng.shuffle(Array.from(this.groups.values()).filter(g => !g.locked && !g.tray)), n = loose.length;
     if (!n) return;
-    // The spacing of the block: the largest group. (Outline boxes include the curves' control points and
-    // are a little too large, hence 0.94.)
+    // The spacing of the block: the largest group, measured along its real outline (worldBox includes the
+    // curves' control points and is somewhat too large), and a little air.
+    const box = new Map(loose.map(g => [g, this.outlineBox(g)]));
     let S = 0;
-    for (const g of loose) { const b = this.worldBox(g); S = Math.max(S, b[2] - b[0], b[3] - b[1]); }
-    S *= 0.94;
-    const gap = S * 0.2;
+    for (const b of box.values()) S = Math.max(S, b[2] - b[0], b[3] - b[1]);
+    S *= 1.04;
+    const gap = S * 0.12;
     let best = null;
     for (let cols = 1; cols <= n; cols++) {
       const rows = Math.ceil(n / cols), bw = cols * S, bh = rows * S;
@@ -302,7 +313,7 @@ class Puzzle {
     const { cols, side, bw, bh } = best;
     const x0 = side ? this.W + gap : (this.W - bw) / 2, y0 = side ? (this.H - bh) / 2 : this.H + gap;
     loose.forEach((g, i) => {
-      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), b = this.worldBox(g);
+      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), b = box.get(g);
       this.move(g, x0 + (bw - inRow * S) / 2 + (i % cols) * S + S / 2 - (b[0] + b[2]) / 2, y0 + row * S + S / 2 - (b[1] + b[3]) / 2);
     });
     this.labels = [];

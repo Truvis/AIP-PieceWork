@@ -539,12 +539,21 @@ function sampleDefaultOpts() {
   return { cut: 'classic', N: f.count, cols: f.cols, rows: f.rows, tab: 0.1, irregular: 0.5, rotation: 'quarter', frame: true, seed: (Math.random() * 2 ** 31) >>> 0, aspect, source: { kind: 'sample', id: s.id }, name: s.name };
 }
 
+// Can this browser run the game? One old enough not to understand the script never gets here; the last
+// script on the page speaks up then. The versions named in the message are those tested with
+// tools/old-browsers.sh (see docs/BROWSERS.md).
+function tooOld() {
+  const need = ['HTMLDialogElement', 'PointerEvent', 'ResizeObserver', 'IntersectionObserver', 'createImageBitmap', 'Path2D', 'DOMMatrix'];
+  return need.some(n => typeof window[n] === 'undefined') || !HTMLDialogElement.prototype.showModal || !Element.prototype.replaceChildren || !CSS.supports('aspect-ratio', '1');
+}
+
 // Start-up: renderer, theme, mat, interface, input and settings; timers and page events; then open the
 // last puzzle played (or the most recent one), waiting briefly for account sync if there is none
 // locally, and make the default puzzle when there is nothing to open. hot = state handed over by a host
 // that reloads the page in place (claude.ai), used to reopen the same puzzle.
 async function start(hot) {
   hot = hot || {};
+  if (tooOld()) { $('#tooOld').hidden = false; return; }
   initRender($('#table'));
   applyTheme();
   buildMat();
@@ -577,9 +586,9 @@ async function start(hot) {
   let rec = null;
   const usable = r => (r && !taken.has(r.id) && !!r.kids === S.kids ? r : null);
   for (const id of [hot.sid, ssGet(TAB_KEY), lsGet(LAST_KEY)]) if (!rec && id) rec = usable(await Store.get(id));
-  if (!rec) { const list = await Store.refresh().catch(() => []); rec = list.find(usable) || null; }
-  // A new device on a shared server is asked how to play, instead of being handed somebody's puzzle.
-  if (Sync.base && !lsGet(LAST_KEY) && !lsGet(HELLO_KEY)) rec = null;
+  // (Not with a server: the most recent puzzle there may be somebody else's. This device then starts one of its
+  // own, or asks how to play if it is new; the shared ones are in the list.)
+  if (!rec) { const list = await Store.refresh().catch(() => []); rec = Sync.base ? null : list.find(usable) || null; }
   if (!rec && Cloud.state === 'connecting') {
     await Promise.race([cloudReady, sleep(2500)]);
     if (Cloud.state === 'on') { const list = await Store.refresh().catch(() => []); rec = list.find(usable) || null; }
@@ -617,7 +626,7 @@ async function start(hot) {
 }
 
 // A small handle for the automated tests in test/ (and for poking around in the browser console).
-window.__piecework = { Sync, sumOf, Mix, Played, Trays, Kids, Tabs, varietyPool, photos: () => PHOTO_SHOWN, drawn: () => DRAWN, cuts: () => CUTS.map(c => c.id), Game, Tools, Input, R, Store, Cloud, Music, UI, NewDlg, PhotoLib, photoIds: () => PHOTO_SHOWN.map(p => p.id), drawnIds: () => DRAWN.map(d => d.id), hitAt: (x, y) => { const [wx, wy] = s2w(x, y), h = hitTest(wx, wy); return h ? h.pid : null; }, motionOK: () => motionOK(), renderMusic: renderMusicOffline, musicStyles: () => MUSIC_STYLES.map(m => m[0]), settings: () => S, setSetting, sampleIds: () => SAMPLES.map(s => s.id), renderSample: (id, w, h) => renderSample(sampleById(id), w, h), bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) renderScene(R.ctx, null); return (performance.now() - t0) / n; } };
+window.__piecework = { buildCut, makeRng, loopPolyline, Sync, sumOf, Mix, Played, Trays, Kids, Tabs, varietyPool, photos: () => PHOTO_SHOWN, drawn: () => DRAWN, cuts: () => CUTS.map(c => c.id), Game, Tools, Input, R, Store, Cloud, Music, UI, NewDlg, PhotoLib, photoIds: () => PHOTO_SHOWN.map(p => p.id), drawnIds: () => DRAWN.map(d => d.id), hitAt: (x, y) => { const [wx, wy] = s2w(x, y), h = hitTest(wx, wy); return h ? h.pid : null; }, motionOK: () => motionOK(), renderMusic: renderMusicOffline, musicStyles: () => MUSIC_STYLES.map(m => m[0]), settings: () => S, setSetting, sampleIds: () => SAMPLES.map(s => s.id), renderSample: (id, w, h) => renderSample(sampleById(id), w, h), bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) renderScene(R.ctx, null); return (performance.now() - t0) / n; } };
 // Start now, or when a host that reloads pages in place says it is ready.
 if (window.claude && window.claude.hot && typeof window.claude.hot.ready === 'function') window.claude.hot.ready(start);
 else start((window.claude && window.claude.hot && window.claude.hot.data) || {});

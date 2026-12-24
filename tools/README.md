@@ -7,6 +7,7 @@ Helpers for maintaining the game. None of them is needed to play or to build it.
 | `atlas.py` | Python 3, Pillow | rebuilds the gallery sprite sheets `photos/atlas-*.jpg` from `photos/` |
 | `mix.py` | Python 3, Pillow, numpy | works out every picture's main colour for the variety picker; reports copies and look-alikes (`--check` only reports) |
 | `standalone.py` | Python 3, Pillow | makes `dist/piecework-standalone.html`, one file with pictures inside |
+| `old-browsers.sh` | Docker, Node, npm, local server | plays the game in old versions of Chrome, Edge, Firefox and Safari's engine |
 | `credits.py` | Python 3 | checks `photo-sources.json` against the catalogue and writes `CREDITS.md` |
 | `catalogue.py` | Python 3 | shared by the ones above: reads the picture rows from `src/js/02e-photos.js` |
 | `photo-sources.json` | | where every picture came from: repository, commit, file, licence, author |

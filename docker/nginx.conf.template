@@ -1,5 +1,5 @@
 # docker/nginx.conf.template: the web server's configuration. docker/prepare.mjs replaces the placeholder
-# (in the policy below) with the fingerprint of the game's one script while the image is built.
+# (in the policy below) with the fingerprints of the page's scripts while the image is built.
 #
 # It serves the game, and it keeps saved puzzles as files under /data, with nothing but nginx's own WebDAV
 # module (https://nginx.org/en/docs/http/ngx_http_dav_module.html): there is no program to attack. The browser
@@ -13,7 +13,7 @@ map $uri $piecework_cache {
     ~^/sync/              "no-store";
 }
 
-# Defence in depth. The page runs exactly one script, the one built into the image, and may load only its own
+# Defence in depth. The page runs only the scripts built into the image, and may load only its own
 # pictures; it can send nothing to any other server. (style-src needs 'unsafe-inline' because the page
 # positions its panels with inline styles.) What players have stored is never treated as a page at all.
 map $uri $piecework_policy {

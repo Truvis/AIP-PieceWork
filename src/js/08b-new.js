@@ -491,6 +491,7 @@ const NewDlg = {
   // Crop box: drag inside it to move it, or a corner to resize it (keeping the chosen shape, at least 40 px).
   initCrop() {
     const cv = $('#pv');
+    ownDrag(cv);
     let drag = null;
     const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / this.pvScale, (e.clientY - r.top) / this.pvScale]; };
     cv.addEventListener('pointerdown', e => {

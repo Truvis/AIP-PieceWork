@@ -38,6 +38,33 @@ let css = fs.readFileSync(F('src/styles.css'), 'utf8')
   .replace('__FONT_BODY__', font('atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-400-normal.woff2'))
   .replace('__FONT_BODY_BOLD__', font('atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-700-normal.woff2'))
   .replace('__FONT_MONO__', font('atkinson-hyperlegible-mono/atkinson-hyperlegible-mono-latin-500-normal.woff2'));
+// Two newer CSS features get a plain stand-in for browsers that lack them: color-mix() (Chrome 111, Firefox
+// 113, Safari 16.2) and dvh (Chrome 108, Firefox 101, Safari 15.4). Without it, switches, progress bars and
+// pressed buttons would be invisible there. Doing this here means nobody has to remember it for a new rule.
+//   dvh        the usual way: the plain declaration first, then the real one, which old browsers skip.
+//   color-mix  not possible that way, because it is always used with var(): a browser accepts any declaration
+//              with var() at first and finds out too late that it cannot use it, and then there is no colour at
+//              all. So the rule gets the plain colour, and a copy inside @supports right behind it the real one.
+const standIn = mix => {
+  const m = /^color-mix\(in srgb, var\(--([\w-]+)(?:, [^)]*)?\) (\d+)%, (.+)\)$/.exec(mix);
+  if (!m) throw new Error('no stand-in for ' + mix);
+  const [, token, share, rest] = m, a = Number(share) / 100;
+  if (rest !== 'transparent') return a >= 0.5 ? `var(--${token})` : rest;
+  // A middle grey shows on the light and the dark theme alike, where --ink is dark or light.
+  if (token === 'line') return 'var(--line)';
+  if (token === 'mark') return `rgba(233, 161, 0, ${a})`;
+  if (token === 'danger') return `rgba(179, 38, 30, ${a})`;
+  return `rgba(127, 127, 127, ${Math.min(1, a * 1.7).toFixed(2)})`;
+};
+const MIX = /color-mix\((?:[^()]|\([^()]*\))*\)/g;
+css = css.replace(/([\w-]+:)([^;{}]*\ddvh[^;{}]*)/g, (all, prop, value) => `${prop}${value.replace(/(\d)dvh/g, '$1vh')}; ${all}`);
+css = css.replace(/([^{}]+)\{([^{}]*color-mix\([^{}]*)\}/g, (all, before, body) => {
+  const plain = `${before}{${body.replace(MIX, standIn)}}`, selector = before.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+  // (@supports cannot stand inside @keyframes; the plain colour has to do for an animation)
+  if (/^(from|to|[\d.%,\s]+)$/.test(selector)) return plain;
+  const real = body.split(';').filter(d => d.includes('color-mix(')).map(d => d.trim()).join('; ');
+  return `${plain}\n@supports (color: color-mix(in srgb, red 50%, blue)) { ${selector} { ${real}; } }`;
+});
 // A placeholder that survived means styles.css and this list disagree: fail loudly instead of
 // shipping a page that silently falls back to system fonts.
 if (css.includes('__FONT_')) throw new Error('font placeholder left in CSS');
@@ -67,9 +94,14 @@ const head = `<title>Piecework Jigsaw</title>
 ${css}
 </style>`;
 // <body> content shared by both outputs: the static markup, then the one module script.
+// The second, tiny script is written for any browser at all: one that is too old cannot even read the first,
+// and would show an empty table without a word.
 const body = `${markup}
 <script type="module">
 ${js}
+</script>
+<script>
+window.addEventListener('load', function () { if (!window.__piecework) document.getElementById('tooOld').hidden = false; });
 </script>`;
 
 // Tab icon: a marigold puzzle piece drawn as an inline SVG. Without an icon link the browser asks the

@@ -60,7 +60,9 @@ html, body { height: 100%; }
 body { margin: 0; }
 [hidden] { display: none !important; }
 body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; overflow: hidden; overscroll-behavior: none; }
-#app { position: fixed; inset: 0; overflow: hidden; }
+/* A table is not text: nothing on it can be selected, except in fields and in what is there to be read. */
+#app { position: fixed; inset: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
+#app input, #app .help, #app .note, #app .sess-item h3 { -webkit-user-select: text; user-select: text; }
 /* The table canvas fills the window. touch-action: none gives every touch to the game (06-input.js);
    the cursor classes are set by setCursor(). */
 #table { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; background: #2a5247; }
@@ -75,16 +77,24 @@ button { cursor: pointer; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* Shown instead of the game in a browser that is too old, so only the plainest CSS here. */
+#tooOld, #noScript { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; box-sizing: border-box; padding: 12vh 24px 24px; background: #245a4c; color: #fffaf0; font-size: 18px; text-align: center; overflow: auto; }
+#tooOld h1, #noScript h1 { margin: 0 0 16px; font: 400 32px/1.2 Georgia, serif; }
+#tooOld p, #noScript p { max-width: 560px; margin: 0 auto 14px; }
+
 /* chrome layer: lets pointer events fall through to the table */
 #chrome { position: absolute; inset: 0; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 #chrome > * { pointer-events: auto; }
 /* Frosted floating panels (the top-left panel, the dock, the turn pad). */
-.float { background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); box-shadow: var(--shadow); border-radius: var(--r); }
+.float { background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: var(--r); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .float { border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); } }
 /* Icon buttons; .pip is the badge showing the current hint step. */
 .ib { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; background: transparent; border-radius: 10px; color: var(--ink); position: relative; }
 .ib svg { width: 21px; height: 21px; }
-.ib:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.ib[aria-pressed="true"] { background: color-mix(in srgb, var(--mark) 26%, transparent); color: var(--ink); }
+.ib:hover { background: rgba(127, 127, 127, 0.14); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .ib:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); } }
+.ib[aria-pressed="true"] { background: rgba(233, 161, 0, 0.26); color: var(--ink); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .ib[aria-pressed="true"] { background: color-mix(in srgb, var(--mark) 26%, transparent); } }
 .ib:disabled { opacity: 0.38; cursor: default; }
 .ib .pip { position: absolute; right: 5px; top: 5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--mark); color: #1b1300; font: 700 10px/15px var(--mono); }
 
@@ -96,7 +106,8 @@ button { cursor: pointer; }
 #hudTimer { font-size: 13px; color: var(--ink-2); padding-left: 8px; border-left: 1px solid var(--line); margin-left: 4px; }
 #hudTimer[hidden] { display: none; }
 /* Thin progress bars (top-left panel, busy card, saved puzzles). */
-.prog { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); margin-top: 3px; overflow: hidden; }
+.prog { height: 3px; border-radius: 2px; background: rgba(127, 127, 127, 0.20); margin-top: 3px; overflow: hidden; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .prog { background: color-mix(in srgb, var(--ink) 12%, transparent); } }
 .prog > i { display: block; height: 100%; width: 0; background: var(--mark); transition: width 0.4s ease; }
 
 /* Bottom toolbar; scrolls sideways when the screen is too narrow. */
@@ -117,13 +128,14 @@ body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop, body.zen #tra
 .pop { position: fixed; z-index: 20; min-width: 230px; max-width: min(340px, calc(100vw - 24px)); padding: 6px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
 .pop h4 { margin: 6px 10px 4px; font: 700 11px/1.2 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 .pop button.mi { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: transparent; border-radius: 8px; text-align: left; }
-.pop button.mi:hover, .pop button.mi:focus-visible { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.pop button.mi:hover, .pop button.mi:focus-visible { background: rgba(127, 127, 127, 0.12); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .pop button.mi:hover, .pop button.mi:focus-visible { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
 .pop button.mi svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
 .pop button.mi .k { margin-left: auto; font: 500 11px var(--mono); color: var(--ink-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
 .pop button.mi small { display: block; color: var(--ink-2); font-size: 12px; }
 .pop hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
 /* Music menu: group headings, the checked style, the little animated equaliser and the volume row. */
-#musicPop { max-height: calc(100dvh - 90px); overflow-y: auto; }
+#musicPop { max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); overflow-y: auto; }
 #musicPop .mgroup { padding: 10px 12px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
 .pop button.mi[role="menuitemradio"] .ck { width: 18px; height: 18px; flex: none; color: var(--ink); }
 .pop button.mi[role="menuitemradio"][aria-checked="false"] .ck { visibility: hidden; }
@@ -148,13 +160,15 @@ body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop, body.zen #tra
 #boxtop header .ib { width: 30px; height: 30px; }
 #boxtop header .ib svg { width: 16px; height: 16px; }
 #boxtop canvas { display: block; width: 100%; height: auto; }
-#boxtop .grip { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--ink) 35%, transparent) 50%, transparent 62%, color-mix(in srgb, var(--ink) 35%, transparent) 62%, transparent 74%); }
+#boxtop .grip { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, rgba(127, 127, 127, 0.59) 50%, transparent 62%, rgba(127, 127, 127, 0.59) 62%, transparent 74%); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { #boxtop .grip { background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--ink) 35%, transparent) 50%, transparent 62%, color-mix(in srgb, var(--ink) 35%, transparent) 62%, transparent 74%); } }
 
 /* Toast messages, top centre. They never get in the way of the table: a press goes through them to the piece
    underneath; only a button inside one takes presses. */
 #toasts { position: absolute; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: min(460px, calc(100% - 32px)); }
 .toast { pointer-events: none; display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 14px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); font-size: 14px; animation: toastIn 0.18s ease-out; }
-.toast button { pointer-events: auto; border: 0; background: color-mix(in srgb, var(--mark) 28%, transparent); padding: 5px 10px; border-radius: 7px; font-weight: 700; white-space: nowrap; }
+.toast button { pointer-events: auto; border: 0; background: rgba(233, 161, 0, 0.28); padding: 5px 10px; border-radius: 7px; font-weight: 700; white-space: nowrap; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .toast button { background: color-mix(in srgb, var(--mark) 28%, transparent); } }
 @keyframes toastIn { from { transform: translateY(-6px); opacity: 0; } }
 
 /* Finish card, then the shared button styles (.btn). */
@@ -166,15 +180,18 @@ body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop, body.zen #tra
 #done dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 8px 14px; border-radius: 9px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
-.btn:hover { border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); }
+.btn:hover { border-color: var(--line); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .btn:hover { border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); } }
 .btn svg { width: 17px; height: 17px; }
 .btn.primary { background: var(--ink); color: var(--card); border-color: var(--ink); }
-.btn.primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--mark)); }
+.btn.primary:hover { background: var(--ink); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .btn.primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--mark)); } }
 .btn.danger { color: var(--danger); }
 .btn:disabled { opacity: 0.45; cursor: default; }
 
 /* Full-screen progress card shown while a puzzle is being cut. */
-#busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--paper) 40%, transparent); z-index: 40; }
+#busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(127, 127, 127, 0.68); z-index: 40; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { #busy { background: color-mix(in srgb, var(--paper) 40%, transparent); } }
 #busy .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 20px 22px; width: min(340px, calc(100% - 32px)); }
 #busy b { display: block; font: 400 20px/1.2 var(--display); margin-bottom: 10px; }
 #busy .prog { height: 5px; }
@@ -184,9 +201,11 @@ body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop, body.zen #tra
 /* Native <dialog> elements styled as sheets: .sheet is the large New puzzle dialog, .narrow the others. */
 dialog { border: 0; padding: 0; background: transparent; color: var(--ink); max-width: none; max-height: none; }
 dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
-.sheet { width: min(1120px, calc(100vw - 32px)); height: min(780px, calc(100dvh - 32px)); }
-.sheet.narrow { width: min(640px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
+.sheet { width: min(1120px, calc(100vw - 32px)); height: min(780px, calc(100vh - 32px)); height: min(780px, calc(100dvh - 32px)); }
+.sheet.narrow { width: min(640px, calc(100vw - 32px)); height: fit-content; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
 .sheet-in { height: 100%; max-height: inherit; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+/* (A dialog as high as its content: 100% of that is nothing at all in Safari 15.) */
+.sheet.narrow .sheet-in { height: auto; }
 .sheet-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px 22px; border-bottom: 1px solid var(--line); }
 .sheet-head h2 { margin: 0; font: 400 24px/1.1 var(--display); flex: 1; text-wrap: balance; }
 .sheet-body { overflow: auto; padding: 8px 22px 22px; flex: 1; min-height: 0; }
@@ -198,12 +217,14 @@ dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
 .new-src { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .new-src .tabs { padding: 12px 16px 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* Segmented buttons and chips, used across the dialogs. */
-.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border-radius: 10px; background: rgba(127, 127, 127, 0.12); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .seg { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
 .seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; font-size: 14px; color: var(--ink-2); }
 .seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border: 1px solid var(--line); background: transparent; padding: 4px 10px; border-radius: 999px; font-size: 13px; color: var(--ink-2); }
-.chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); font-weight: 700; }
+.chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: rgba(127, 127, 127, 0.10); font-weight: 700; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 6%, transparent); } }
 /* Gallery tools: search box, Surprise me, level filter, and the family chips (one scrolling line,
    faded at both ends). */
 .gal-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 16px 10px; }
@@ -220,22 +241,28 @@ dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
 .gal-count { padding: 0 16px 6px; font-size: 12px; color: var(--ink-2); min-height: 18px; }
 .gal-empty { padding: 28px 16px; text-align: center; color: var(--ink-2); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .gal-empty[hidden] { display: none; }
-.gal-note { margin: 0 16px 8px; padding: 8px 10px; border-radius: 8px; font-size: 13px; line-height: 1.4; color: var(--ink); background: color-mix(in srgb, var(--danger) 12%, transparent); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gal-note { margin: 0 16px 8px; padding: 8px 10px; border-radius: 8px; font-size: 13px; line-height: 1.4; color: var(--ink); background: rgba(179, 38, 30, 0.12); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .gal-note { background: color-mix(in srgb, var(--danger) 12%, transparent); } }
 .gal-note[hidden] { display: none; }
 /* A picture thumbnail is one tile of a sprite sheet shown as a background image (02f-photolib.js);
    stripes mark a thumbnail that could not be loaded. */
-.ph { width: 100%; height: 100%; display: block; background-repeat: no-repeat; }
-.lid.noimg { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 6%, transparent) 0 8px, color-mix(in srgb, var(--ink) 11%, transparent) 8px 16px); }
+/* (Pinned to its box: a height of 100% is nothing in older browsers when the box gets its height from
+   aspect-ratio.) */
+.ph { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: block; background-repeat: no-repeat; }
+.lid.noimg { background: repeating-linear-gradient(135deg, rgba(127, 127, 127, 0.10) 0 8px, rgba(127, 127, 127, 0.19) 8px 16px); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .lid.noimg { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 6%, transparent) 0 8px, color-mix(in srgb, var(--ink) 11%, transparent) 8px 16px); } }
 /* The picture credit under the preview. */
 .note.credit { font-size: 12px; margin-top: -6px; }
 .note.credit[hidden] { display: none; }
 /* Surprise me flashes the box it chose. */
 .box.flash .lid { animation: boxflash 900ms ease-out; }
 @keyframes boxflash { 0% { transform: scale(1.05); box-shadow: 0 0 0 6px var(--mark); } 100% { transform: none; box-shadow: 0 0 0 3px var(--mark); } }
-/* Gallery grid and its boxes: 3:2 thumbnail, level badge, name and family. */
+/* Gallery grid and its boxes: 3:2 thumbnail, level badge, name and family. (The box is a button, and older
+   browsers do not stretch what is inside a flex button, hence the width of the thumbnail.) */
 .gallery { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; align-content: start; }
 .box { border: 0; padding: 0; background: transparent; text-align: left; display: flex; flex-direction: column; gap: 6px; border-radius: 10px; }
-.box .lid { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 2; background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); max-width: 100%; }
+.box .lid { position: relative; width: 100%; border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 2; background: rgba(127, 127, 127, 0.14); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); max-width: 100%; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .box .lid { background: color-mix(in srgb, var(--ink) 8%, transparent); } }
 .box canvas { width: 100%; height: 100%; display: block; }
 .box .lvl { position: absolute; left: 6px; top: 6px; font: 700 10px/1 var(--body); letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 6px; border-radius: 5px; background: rgba(250, 248, 240, 0.92); color: #2a2a26; }
 .box b { font: 400 14px/1.2 var(--display); }
@@ -243,7 +270,8 @@ dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
 .box[aria-pressed="true"] .lid { box-shadow: 0 0 0 3px var(--mark); }
 /* Your picture tab: the drop zone. */
 .drop { margin: 6px 16px 16px; flex: 1; min-height: 220px; border: 2px dashed var(--line); border-radius: 14px; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--ink-2); }
-.drop.over { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 10%, transparent); }
+.drop.over { border-color: var(--mark); background: rgba(233, 161, 0, 0.1); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .drop.over { background: color-mix(in srgb, var(--mark) 10%, transparent); } }
 .drop b { display: block; font: 400 20px/1.2 var(--display); color: var(--ink); margin-bottom: 6px; }
 .drop img { display: block; max-width: 100%; max-height: 260px; margin: 0 auto 14px; border-radius: 8px; box-shadow: var(--shadow); }
 .drop .btn { margin-top: 12px; }
@@ -251,7 +279,8 @@ dialog::backdrop { background: rgba(10, 14, 12, 0.48); }
 .new-opts { display: flex; flex-direction: column; min-height: 0; }
 .new-opts .scroll { overflow: auto; padding: 14px 18px 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
 .new-opts .scroll > * { flex-shrink: 0; }
-.pv { position: relative; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); touch-action: none; }
+.pv { position: relative; border-radius: 10px; overflow: hidden; background: rgba(127, 127, 127, 0.14); touch-action: none; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .pv { background: color-mix(in srgb, var(--ink) 8%, transparent); } }
 .pv canvas { display: block; width: 100%; height: auto; max-height: 300px; object-fit: contain; }
 .pv .reroll { position: absolute; right: 6px; top: 6px; background: var(--glass); }
 .field { display: flex; flex-direction: column; gap: 8px; }
@@ -263,7 +292,8 @@ input[type="range"] { width: 100%; accent-color: var(--mark); }
 .cuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cut { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 8px 6px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-2); }
 .cut canvas { width: 46px; height: 46px; }
-.cut[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.cut[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; background: rgba(127, 127, 127, 0.09); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .cut[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
 /* Collapsible fine print (picture credits in Help). */
 details.fine summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
 details.fine[open] summary { margin-bottom: 8px; }
@@ -277,7 +307,8 @@ details.fine[open] summary { margin-bottom: 8px; }
 .sess { display: grid; gap: 10px; }
 .sess-item { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; align-items: center; }
 .sess-item.current { border-color: var(--mark); }
-.sess-item .th { width: 112px; aspect-ratio: 3 / 2; border-radius: 7px; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); max-width: 100%; }
+.sess-item .th { position: relative; width: 112px; aspect-ratio: 3 / 2; border-radius: 7px; overflow: hidden; background: rgba(127, 127, 127, 0.14); max-width: 100%; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .sess-item .th { background: color-mix(in srgb, var(--ink) 8%, transparent); } }
 .sess-item .th img, .sess-item .th canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sess-item h3 { margin: 0; font: 400 17px/1.2 var(--display); overflow-wrap: anywhere; }
 .sess-item .meta { font-size: 13px; color: var(--ink-2); }
@@ -293,11 +324,13 @@ details.fine[open] summary { margin-bottom: 8px; }
 
 /* Settings dialog: rows, switches, mat swatches and key caps. */
 .set h3 { margin: 18px 0 6px; font: 400 19px/1.2 var(--display); }
-.set .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.set .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .set .it { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); } }
 .set .it.stack { grid-template-columns: minmax(0, 1fr); }
 .set .it label, .set .it .t { font-size: 14px; }
 .set .it .n { grid-column: 1 / -1; font-size: 12px; color: var(--ink-2); margin-top: -2px; }
-.switch { appearance: none; width: 40px; height: 24px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 22%, transparent); position: relative; cursor: pointer; flex: none; transition: background 0.15s; margin: 0; }
+.switch { appearance: none; width: 40px; height: 24px; border-radius: 12px; background: rgba(127, 127, 127, 0.37); position: relative; cursor: pointer; flex: none; transition: background 0.15s; margin: 0; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .switch { background: color-mix(in srgb, var(--ink) 22%, transparent); } }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
 .switch:checked { background: var(--mark); }
 .switch:checked::after { transform: translateX(16px); }
@@ -312,7 +345,8 @@ details.fine[open] summary { margin-bottom: 8px; }
 .help p, .help li { font-size: 14px; max-width: 66ch; }
 .help ul { padding-left: 18px; margin: 4px 0; }
 .kbd-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.kbd-table td { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); vertical-align: top; }
+.kbd-table td { padding: 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .kbd-table td { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); } }
 .kbd-table td:first-child { width: 42%; padding-right: 12px; }
 kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--card); white-space: nowrap; }
 .tablewrap { overflow-x: auto; }
@@ -327,20 +361,23 @@ kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-bottom-w
 #trayTabs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px; }
 .tt { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 7px; border: 1px solid transparent; background: transparent; border-radius: 8px; font-size: 12px; color: var(--ink-2); }
 .tt i { width: 11px; height: 11px; border-radius: 3px; background: var(--tray); }
-.tt[aria-selected="true"] { background: color-mix(in srgb, var(--tray) 20%, transparent); border-color: var(--tray); color: var(--ink); }
+.tt[aria-selected="true"] { background: rgba(127, 127, 127, 0.34); border-color: var(--tray); color: var(--ink); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .tt[aria-selected="true"] { background: color-mix(in srgb, var(--tray) 20%, transparent); } }
 .tt.over { box-shadow: 0 0 0 3px var(--tray); }
 #dock #tTrays.over { box-shadow: inset 0 0 0 3px var(--mark); }
 #trayName { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; padding: 4px 6px; border-radius: 7px; font: 400 16px/1.2 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
-#trayName:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+#trayName:hover { background: rgba(127, 127, 127, 0.12); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { #trayName:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
 .tray-sub .rename { flex: 1; min-width: 0; font: 400 16px/1.2 var(--display); border: 1px solid var(--line); border-radius: 7px; padding: 3px 5px; background: var(--card); }
 /* touch-action lets a finger scroll along the list, while a move across it is ours and lifts the piece. */
 #trayList { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; align-content: start; touch-action: pan-y; }
 .tp { border: 0; padding: 0; background: transparent; border-radius: 8px; aspect-ratio: 1; cursor: grab; touch-action: inherit; -webkit-user-select: none; user-select: none; }
 .tp canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)); pointer-events: none; }
-.tp:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.tp:hover { background: rgba(127, 127, 127, 0.14); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .tp:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); } }
 .tp.gone { visibility: hidden; }
 .tp.hinted { box-shadow: 0 0 0 3px var(--mark); animation: hinted 1.1s ease-in-out infinite alternate; }
-@keyframes hinted { to { box-shadow: 0 0 0 6px color-mix(in srgb, var(--mark) 45%, transparent); } }
+@keyframes hinted { to { box-shadow: 0 0 0 6px rgba(233, 161, 0, 0.45); } }
 .tray-empty { grid-column: 1 / -1; margin: 18px 8px; font-size: 13px; text-align: center; color: var(--ink-2); }
 body.trays-open #rotPad { right: calc(226px + env(safe-area-inset-right, 0px)); }
 body.trays-open #dock { left: calc(50% - 108px); max-width: calc(100% - 250px); }
@@ -358,7 +395,8 @@ body.trays-open #hud { max-width: calc(100% - 240px); }
 .hello h2 { margin: 0 0 18px; font: 400 28px/1.15 var(--display); text-wrap: balance; }
 .hello-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .hello-cards button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 12px; border: 2px solid var(--line); border-radius: 16px; background: transparent; }
-.hello-cards button:hover, .hello-cards button:focus-visible { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 10%, transparent); }
+.hello-cards button:hover, .hello-cards button:focus-visible { border-color: var(--mark); background: rgba(233, 161, 0, 0.1); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .hello-cards button:hover, .hello-cards button:focus-visible { background: color-mix(in srgb, var(--mark) 10%, transparent); } }
 .hello-cards svg { width: 52px; height: 52px; stroke-width: 1.4; color: var(--mark-ink); }
 .hello-cards b { font: 400 21px/1.1 var(--display); }
 .hello-cards small { font-size: 13px; line-height: 1.35; color: var(--ink-2); }
@@ -389,7 +427,7 @@ body.kids #hud, body.kids #dock, body.kids #rotPad, body.kids #trays, body.kids 
 .kexit.holding::before { transform: scaleY(1); transition: transform 1.5s linear; }
 #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* The picture chooser. */
-#dlgKids { width: 100vw; height: 100dvh; margin: 0; }
+#dlgKids { width: 100vw; height: 100vh; height: 100dvh; margin: 0; }
 .kids-in { height: 100%; display: flex; flex-direction: column; background: #245a4c; color: #fffaf0; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 .kids-in header { display: flex; align-items: center; gap: 14px; padding: 14px 18px; flex-wrap: wrap; }
 .kids-in h2 { margin: 0; font: 400 32px/1.1 var(--display); }
@@ -420,10 +458,10 @@ body.kids #hud, body.kids #dock, body.kids #rotPad, body.kids #trays, body.kids 
   .new-src { border-right: 0; border-bottom: 1px solid var(--line); min-height: auto; }
   .gallery { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); max-height: 46vh; }
   .new-opts .scroll { overflow: visible; flex: none; }
-  .sheet { width: 100vw; height: 100dvh; }
+  .sheet { width: 100vw; height: 100vh; height: 100dvh; }
   .sheet .sheet-in { border-radius: 0; border: 0; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
   dialog.sheet { margin: 0; }
-  .sheet.narrow { width: 100vw; max-height: 100dvh; }
+  .sheet.narrow { width: 100vw; max-height: 100vh; max-height: 100dvh; }
   /* The two short questions stay small, in the middle. */
   #dlgHello, #dlgConfirm { margin: auto; width: calc(100vw - 24px); max-width: 560px; }
   #dlgHello .sheet-in, #dlgConfirm .sheet-in { border-radius: 16px; padding: 0; }
@@ -491,6 +529,13 @@ body.kids #hud, body.kids #dock, body.kids #rotPad, body.kids #trays, body.kids 
 <!-- markup.html — the static page body. build.mjs places it before the one module script in index.html.
      Dialogs and menus start hidden; the scripts fill in lists, galleries and settings at run time.
      Icons: an element with data-icon="name" gets that SVG icon from 08-ui.js. -->
+<!-- For browsers that cannot run the game (09-main.js: tooOld, and the last script on the page). -->
+<section id="tooOld" role="alert" hidden>
+  <h1>This browser is too old for Piecework</h1>
+  <p>The game works in <b>Chrome</b> and <b>Edge</b> 88, <b>Firefox</b> 98, <b>Safari</b> 15.4 and anything newer. On an iPhone or iPad it needs iOS 15.4, whichever browser you use there.</p>
+  <p>Please update this browser, or open the page in another one. Puzzles already saved here are kept.</p>
+</section>
+<noscript><section id="noScript"><h1>Piecework needs JavaScript</h1><p>Please allow it for this page, then load it again.</p></section></noscript>
 <div id="app">
   <!-- The table: one canvas that draws every piece (05-render.js) and takes every pointer (06-input.js). -->
   <canvas id="table" aria-label="Puzzle table. Drag pieces to move them."></canvas>
@@ -5070,7 +5115,7 @@ const GONE_KEY = 'piecework:gone:v1';
 const Sync = {
   base: typeof document === 'undefined' ? null : (document.querySelector('meta[name="piecework-sync"]') || {}).content || null,
   // 'none' (no server), 'waiting' (not reached yet, or not at the moment), 'on', 'refused' (address not accepted)
-  state: 'none', note: '', running: null, again: false, timer: 0, due: 0, sending: null,
+  state: 'none', note: '', running: null, again: false, timer: 0, due: 0, sending: null, leaving: false,
 
   init() {
     if (!this.base) return;
@@ -5089,7 +5134,8 @@ const Sync = {
     return res;
   },
   async put(path, body) {
-    const res = await this.ask(path, { method: 'PUT', body, keepalive: typeof body === 'string' && document.hidden && body.length < 60000 }, 60000);
+    // keepalive lets the browser finish sending after the page is gone (it allows 64 KB for that).
+    const res = await this.ask(path, { method: 'PUT', body, keepalive: this.leaving && typeof body === 'string' && body.length < 60000 }, 60000);
     if (res.status === 413) throw new SyncError('large');
     if (!res.ok) throw new SyncError('full');
   },
@@ -5388,7 +5434,9 @@ const Sync = {
     const [n, who] = r.sync.base.split('.'), kind = sumOf(r) !== r.sync.sum ? 'x' : 'v';
     const was = r.sync.base, id = r.id;
     // (If the page lives on after all, a round waits for this: its list must not be older than what is sent here.)
+    this.leaving = true;
     this.sending = this.write(r, { n: Number(n), who }, kind).then(f => this.mark(id, was, f.marks)).catch(() => {}).then(() => { this.sending = null; });
+    this.leaving = false; // (the request has been started by now)
   },
   describe() {
     if (this.state === 'refused') return { on: false, text: `The Piecework server does not accept the address “${location.host}”, so puzzles are saved in this browser only. Whoever runs it can allow it with PIECEWORK_HOSTS (see the README).` };
@@ -5521,6 +5569,16 @@ class Puzzle {
     }
     g.wb = [a, b, c, d]; g.wbKey = key;
     return g.wb;
+  }
+  // The same, but exact: along the real outline, where worldBox takes in the curves' control points and is up to
+  // a fifth too large. Slower, so only for small numbers of pieces.
+  outlineBox(g) {
+    const b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const pid of g.pieces) for (const q of loopPolyline(this.pieces[pid].loop, this.edges, 6)) {
+      const [x, y] = this.w(g, q[0], q[1]);
+      if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y;
+    }
+    return b;
   }
   // Is the group in its home position, i.e. exactly placed in the frame?
   atHome(g) { return Math.abs(g.x) < 0.01 && Math.abs(g.y) < 0.01 && Math.abs(angDiff(g.r, 0)) < 0.01; }
@@ -5705,12 +5763,13 @@ class Puzzle {
   besideFrame(rng, viewAspect) {
     const loose = rng.shuffle(Array.from(this.groups.values()).filter(g => !g.locked && !g.tray)), n = loose.length;
     if (!n) return;
-    // The spacing of the block: the largest group. (Outline boxes include the curves' control points and
-    // are a little too large, hence 0.94.)
+    // The spacing of the block: the largest group, measured along its real outline (worldBox includes the
+    // curves' control points and is somewhat too large), and a little air.
+    const box = new Map(loose.map(g => [g, this.outlineBox(g)]));
     let S = 0;
-    for (const g of loose) { const b = this.worldBox(g); S = Math.max(S, b[2] - b[0], b[3] - b[1]); }
-    S *= 0.94;
-    const gap = S * 0.2;
+    for (const b of box.values()) S = Math.max(S, b[2] - b[0], b[3] - b[1]);
+    S *= 1.04;
+    const gap = S * 0.12;
     let best = null;
     for (let cols = 1; cols <= n; cols++) {
       const rows = Math.ceil(n / cols), bw = cols * S, bh = rows * S;
@@ -5723,7 +5782,7 @@ class Puzzle {
     const { cols, side, bw, bh } = best;
     const x0 = side ? this.W + gap : (this.W - bw) / 2, y0 = side ? (this.H - bh) / 2 : this.H + gap;
     loose.forEach((g, i) => {
-      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), b = this.worldBox(g);
+      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), b = box.get(g);
       this.move(g, x0 + (bw - inRow * S) / 2 + (i % cols) * S + S / 2 - (b[0] + b[2]) / 2, y0 + row * S + S / 2 - (b[1] + b[3]) / 2);
     });
     this.labels = [];
@@ -7550,6 +7609,18 @@ function canvasPos(e) { const r = R.cv.getBoundingClientRect(); return [e.client
 // Cursor style, through classes defined in styles.css (grab, grabbing, pan).
 function setCursor(c) { R.cv.className = c || ''; }
 
+// Dragging on n belongs to the game alone. Otherwise, with anything on the page selected (Ctrl+A, a double
+// click), a browser takes the press for one on selected text, begins to drag that text, and takes the pointer
+// away: pieces cannot be picked up any more. Handling mousedown stops that before it starts. It also stops
+// the press from taking the focus away from where it was, so that is done here.
+function ownDrag(n) {
+  n.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const a = document.activeElement;
+    if (a && a !== document.body && !a.contains(n)) a.blur();
+  });
+}
+
 // Listen for pointer, wheel and keyboard events.
 function initInput() {
   const cv = R.cv;
@@ -7559,6 +7630,7 @@ function initInput() {
   cv.addEventListener('pointercancel', onCancel);
   cv.addEventListener('lostpointercapture', e => { if (Input.pointers.has(e.pointerId)) onCancel(e); });
   cv.addEventListener('contextmenu', e => e.preventDefault());
+  ownDrag(cv);
   cv.addEventListener('wheel', onWheel, { passive: false });
   cv.addEventListener('pointerleave', () => { if (!Input.held) { Input.hover = null; } });
   window.addEventListener('keydown', onKey);
@@ -8434,6 +8506,7 @@ const Trays = {
       this.lifted = true;
       dropHeld(tab ? Number(tab.dataset.tray) : this.active);
     }, true);
+    ownDrag(list);
     // Drag a piece out. Across the panel lifts it; along the panel scrolls (touch-action in styles.css).
     list.addEventListener('pointerdown', e => {
       const n = e.target.closest('.tp');
@@ -9038,6 +9111,7 @@ const UI = {
   initBoxPanel() {
     const box = $('#boxtop'), head = $('#boxHead'), grip = $('#boxGrip');
     let drag = null;
+    ownDrag(head); ownDrag(grip);
     head.addEventListener('pointerdown', e => {
       if (e.target.closest('button')) return;
       const r = box.getBoundingClientRect();
@@ -9946,6 +10020,7 @@ const NewDlg = {
   // Crop box: drag inside it to move it, or a corner to resize it (keeping the chosen shape, at least 40 px).
   initCrop() {
     const cv = $('#pv');
+    ownDrag(cv);
     let drag = null;
     const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / this.pvScale, (e.clientY - r.top) / this.pvScale]; };
     cv.addEventListener('pointerdown', e => {
@@ -10236,7 +10311,7 @@ const Kids = {
   keepInView(groups) {
     const i = this.insets(), [x0, y0] = s2w(i.left, i.top), [x1, y1] = s2w(R.w - i.right, R.h - i.bottom);
     for (const g of groups) {
-      const b = Game.pz.worldBox(g), hw = Math.min((b[2] - b[0]) / 2, (x1 - x0) / 2), hh = Math.min((b[3] - b[1]) / 2, (y1 - y0) / 2);
+      const b = Game.pz.outlineBox(g), hw = Math.min((b[2] - b[0]) / 2, (x1 - x0) / 2), hh = Math.min((b[3] - b[1]) / 2, (y1 - y0) / 2);
       const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
       Game.pz.move(g, clamp(cx, x0 + hw, x1 - hw) - cx, clamp(cy, y0 + hh, y1 - hh) - cy);
     }
@@ -10813,12 +10888,21 @@ function sampleDefaultOpts() {
   return { cut: 'classic', N: f.count, cols: f.cols, rows: f.rows, tab: 0.1, irregular: 0.5, rotation: 'quarter', frame: true, seed: (Math.random() * 2 ** 31) >>> 0, aspect, source: { kind: 'sample', id: s.id }, name: s.name };
 }
 
+// Can this browser run the game? One old enough not to understand the script never gets here; the last
+// script on the page speaks up then. The versions named in the message are those tested with
+// tools/old-browsers.sh (see docs/BROWSERS.md).
+function tooOld() {
+  const need = ['HTMLDialogElement', 'PointerEvent', 'ResizeObserver', 'IntersectionObserver', 'createImageBitmap', 'Path2D', 'DOMMatrix'];
+  return need.some(n => typeof window[n] === 'undefined') || !HTMLDialogElement.prototype.showModal || !Element.prototype.replaceChildren || !CSS.supports('aspect-ratio', '1');
+}
+
 // Start-up: renderer, theme, mat, interface, input and settings; timers and page events; then open the
 // last puzzle played (or the most recent one), waiting briefly for account sync if there is none
 // locally, and make the default puzzle when there is nothing to open. hot = state handed over by a host
 // that reloads the page in place (claude.ai), used to reopen the same puzzle.
 async function start(hot) {
   hot = hot || {};
+  if (tooOld()) { $('#tooOld').hidden = false; return; }
   initRender($('#table'));
   applyTheme();
   buildMat();
@@ -10851,9 +10935,9 @@ async function start(hot) {
   let rec = null;
   const usable = r => (r && !taken.has(r.id) && !!r.kids === S.kids ? r : null);
   for (const id of [hot.sid, ssGet(TAB_KEY), lsGet(LAST_KEY)]) if (!rec && id) rec = usable(await Store.get(id));
-  if (!rec) { const list = await Store.refresh().catch(() => []); rec = list.find(usable) || null; }
-  // A new device on a shared server is asked how to play, instead of being handed somebody's puzzle.
-  if (Sync.base && !lsGet(LAST_KEY) && !lsGet(HELLO_KEY)) rec = null;
+  // (Not with a server: the most recent puzzle there may be somebody else's. This device then starts one of its
+  // own, or asks how to play if it is new; the shared ones are in the list.)
+  if (!rec) { const list = await Store.refresh().catch(() => []); rec = Sync.base ? null : list.find(usable) || null; }
   if (!rec && Cloud.state === 'connecting') {
     await Promise.race([cloudReady, sleep(2500)]);
     if (Cloud.state === 'on') { const list = await Store.refresh().catch(() => []); rec = list.find(usable) || null; }
@@ -10891,11 +10975,14 @@ async function start(hot) {
 }
 
 // A small handle for the automated tests in test/ (and for poking around in the browser console).
-window.__piecework = { Sync, sumOf, Mix, Played, Trays, Kids, Tabs, varietyPool, photos: () => PHOTO_SHOWN, drawn: () => DRAWN, cuts: () => CUTS.map(c => c.id), Game, Tools, Input, R, Store, Cloud, Music, UI, NewDlg, PhotoLib, photoIds: () => PHOTO_SHOWN.map(p => p.id), drawnIds: () => DRAWN.map(d => d.id), hitAt: (x, y) => { const [wx, wy] = s2w(x, y), h = hitTest(wx, wy); return h ? h.pid : null; }, motionOK: () => motionOK(), renderMusic: renderMusicOffline, musicStyles: () => MUSIC_STYLES.map(m => m[0]), settings: () => S, setSetting, sampleIds: () => SAMPLES.map(s => s.id), renderSample: (id, w, h) => renderSample(sampleById(id), w, h), bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) renderScene(R.ctx, null); return (performance.now() - t0) / n; } };
+window.__piecework = { buildCut, makeRng, loopPolyline, Sync, sumOf, Mix, Played, Trays, Kids, Tabs, varietyPool, photos: () => PHOTO_SHOWN, drawn: () => DRAWN, cuts: () => CUTS.map(c => c.id), Game, Tools, Input, R, Store, Cloud, Music, UI, NewDlg, PhotoLib, photoIds: () => PHOTO_SHOWN.map(p => p.id), drawnIds: () => DRAWN.map(d => d.id), hitAt: (x, y) => { const [wx, wy] = s2w(x, y), h = hitTest(wx, wy); return h ? h.pid : null; }, motionOK: () => motionOK(), renderMusic: renderMusicOffline, musicStyles: () => MUSIC_STYLES.map(m => m[0]), settings: () => S, setSetting, sampleIds: () => SAMPLES.map(s => s.id), renderSample: (id, w, h) => renderSample(sampleById(id), w, h), bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) renderScene(R.ctx, null); return (performance.now() - t0) / n; } };
 // Start now, or when a host that reloads pages in place says it is ready.
 if (window.claude && window.claude.hot && typeof window.claude.hot.ready === 'function') window.claude.hot.ready(start);
 else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
 
+</script>
+<script>
+window.addEventListener('load', function () { if (!window.__piecework) document.getElementById('tooOld').hidden = false; });
 </script>
 </body>
 </html>

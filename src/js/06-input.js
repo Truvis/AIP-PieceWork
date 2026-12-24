@@ -68,6 +68,18 @@ function canvasPos(e) { const r = R.cv.getBoundingClientRect(); return [e.client
 // Cursor style, through classes defined in styles.css (grab, grabbing, pan).
 function setCursor(c) { R.cv.className = c || ''; }
 
+// Dragging on n belongs to the game alone. Otherwise, with anything on the page selected (Ctrl+A, a double
+// click), a browser takes the press for one on selected text, begins to drag that text, and takes the pointer
+// away: pieces cannot be picked up any more. Handling mousedown stops that before it starts. It also stops
+// the press from taking the focus away from where it was, so that is done here.
+function ownDrag(n) {
+  n.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const a = document.activeElement;
+    if (a && a !== document.body && !a.contains(n)) a.blur();
+  });
+}
+
 // Listen for pointer, wheel and keyboard events.
 function initInput() {
   const cv = R.cv;
@@ -77,6 +89,7 @@ function initInput() {
   cv.addEventListener('pointercancel', onCancel);
   cv.addEventListener('lostpointercapture', e => { if (Input.pointers.has(e.pointerId)) onCancel(e); });
   cv.addEventListener('contextmenu', e => e.preventDefault());
+  ownDrag(cv);
   cv.addEventListener('wheel', onWheel, { passive: false });
   cv.addEventListener('pointerleave', () => { if (!Input.held) { Input.hover = null; } });
   window.addEventListener('keydown', onKey);
