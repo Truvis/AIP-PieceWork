@@ -5,8 +5,10 @@ Helpers for maintaining the game. None of them is needed to play or to build it.
 | Tool | Needs | What it does |
 |---|---|---|
 | `atlas.py` | Python 3, Pillow | rebuilds the gallery sprite sheets `photos/atlas-*.jpg` from `photos/` |
+| `mix.py` | Python 3, Pillow, numpy | works out every picture's main colour for the variety picker; reports copies and look-alikes (`--check` only reports) |
+| `standalone.py` | Python 3, Pillow | makes `dist/piecework-standalone.html`, one file with pictures inside |
 | `credits.py` | Python 3 | checks `photo-sources.json` against the catalogue and writes `CREDITS.md` |
-| `catalogue.py` | Python 3 | shared by the two above: reads the picture rows from `src/js/02e-photos.js` |
+| `catalogue.py` | Python 3 | shared by the ones above: reads the picture rows from `src/js/02e-photos.js` |
 | `photo-sources.json` | | where every picture came from: repository, commit, file, licence, author |
 | `contact-sheets.mjs` | Node, Playwright | draws every illustration on contact sheets for review by eye |
 | `contact-sheets-portrait.mjs` | Node, Playwright | the same at portrait and square shapes |
@@ -22,6 +24,7 @@ Each file starts with a comment that explains its usage. Output goes to `test/ou
 
 ```
 python3 tools/atlas.py
+python3 tools/mix.py
 python3 tools/credits.py
 node build.mjs
 ```

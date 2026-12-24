@@ -1,7 +1,8 @@
 // 03-store.js — saving. Settings live in localStorage; puzzles and uploaded pictures live in IndexedDB
 // (or in memory when the browser blocks storage). A host page that provides window.claude (the claude.ai
-// artifact viewer) can also sync puzzles to the viewer's account and offer downloads. On GitHub Pages
-// or any ordinary web host there is no window.claude, so everything stays in the visitor's browser.
+// artifact viewer) can also sync puzzles to the viewer's account and offer downloads. The Docker image keeps
+// them on its server as well (03c-sync.js). On GitHub Pages, any other web host, or as a single file there is
+// neither, so everything stays in the visitor's browser.
 /* ───────────────────────── persistence ─────────────────────────
    Sessions are written to IndexedDB on this device first. Inside claude.ai,
    when the db capability is available, the same record is also synced to the
@@ -9,8 +10,9 @@
    devices. Uploaded pictures go to the artifact's asset store when the viewer
    may upload there; otherwise they stay on this device. */
 
-// localStorage keys: the settings object, and the id of the puzzle played last.
-const SETTINGS_KEY = 'piecework:settings:v1', LAST_KEY = 'piecework:last';
+// localStorage keys: the settings object, and the id of the puzzle played last. TAB_KEY is in
+// sessionStorage: the puzzle of this particular tab, so reloading one of several tabs brings back its own.
+const SETTINGS_KEY = 'piecework:settings:v1', LAST_KEY = 'piecework:last', TAB_KEY = 'piecework:tab';
 // Every setting and its default. Saved settings are merged over these, so a setting added in a later
 // version simply starts at its default. The Settings dialog (08-ui.js) labels and explains each one.
 const DEFAULT_SETTINGS = {
@@ -23,6 +25,10 @@ const DEFAULT_SETTINGS = {
   edges: 'subtle', shadows: true, frameOutline: true, ghost: 0, showTimer: true,
   reduceMotion: 'system', hintPan: true, sound: true, volume: 0.6,
   music: 'off', musicVolume: 0.5, musicLast: 'pads', musicOwnName: '',
+  // The tray panel is open; Kids mode is on; kidsN = the piece count picked last in Kids mode; adult = the
+  // settings Kids mode replaced, put back when it ends (08c-kids.js).
+  // mixCuts = Next puzzle also picks another cut style.
+  traysOpen: false, mixCuts: true, kids: false, kidsN: 12, adult: null,
   // To change a default for people who already saved settings, bump settingsRev and add a migration
   // to loadSettings below.
   settingsRev: 2,
@@ -41,6 +47,9 @@ function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringi
 // localStorage get and set that never throw; setting null removes the key.
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked */ } };
+
+const ssGet = k => { try { return sessionStorage.getItem(k); } catch { return null; } };
+const ssSet = (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* storage blocked */ } };
 
 // Reject with Error(label) if promise p has not settled within ms milliseconds.
 const withTimeout = (p, ms, label = 'timeout') => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(label)), ms))]);
@@ -97,6 +106,18 @@ const Local = (() => {
     get: id => tx('sessions', 'readonly', (s, m) => (m ? m.get(id) : s.get(id))),
     put: rec => tx('sessions', 'readwrite', (s, m) => (m ? void m.set(rec.id, rec) : s.put(rec))),
     del: id => tx('sessions', 'readwrite', (s, m) => (m ? void m.delete(id) : s.delete(id))),
+    // Change one saved puzzle depending on what is stored right now, in one step that nothing can come between.
+    // fn gets the stored record (or null) and returns the new one, null to delete it, or undefined to leave it
+    // alone. Resolves true when something was changed.
+    async edit(id, fn) {
+      let done = false;
+      const apply = (cur, put, del) => { const v = fn(cur || null); if (v === undefined) return; if (v === null) del(); else put(v); done = true; };
+      await tx('sessions', 'readwrite', (s, m) => {
+        if (m) apply(m.get(id), v => m.set(id, v), () => m.delete(id));
+        else s.get(id).onsuccess = e => apply(e.target.result, v => s.put(v), () => s.delete(id));
+      });
+      return done;
+    },
     // Uploaded pictures: stored as raw bytes plus their MIME type.
     async putImg(k, blob) {
       const buf = await blob.arrayBuffer();
@@ -190,8 +211,11 @@ const Store = {
   // Load local records, then merge synced ones. A synced copy wins when it is more than a second newer,
   // and is then written back locally.
   async refresh() {
+    if (Sync.base) await withTimeout(Sync.round(), 6000).catch(() => {});
     let local = [];
     try { local = (await Local.all()) || []; } catch { local = []; }
+    // A puzzle deleted in another tab is gone here too (never the one on the table, which is about to be saved).
+    if (local.length) { const ids = new Set(local.map(r => r && r.id)); for (const id of [...this.index.keys()]) if (!ids.has(id) && !(Game.rec && Game.rec.id === id)) this.index.delete(id); }
     for (const r of local) if (r && r.id) this.index.set(r.id, r);
     const remote = await cloudList();
     for (const r of remote) {
@@ -210,11 +234,21 @@ const Store = {
     if (this.index.has(id)) return this.index.get(id);
     try { const r = await Local.get(id); if (r) this.index.set(id, r); return r || null; } catch { return null; }
   },
+  // The copy on disk, past the index: another tab may have saved a newer one since this tab last looked.
+  async fresh(id) {
+    try { const r = await Local.get(id); if (r) this.index.set(id, r); return r || null; } catch { return this.index.get(id) || null; }
+  },
+  // Unfinished puzzles made from the same picture, most recently played first.
+  unfinished(src, kids = false) {
+    const key = pictureKey(src);
+    return key ? this.list().filter(r => !!r.kids === kids && pictureKey(r.source) === key && !(r.stats && r.stats.completedAt)) : [];
+  },
   // Save a puzzle locally and, unless cloud is false, queue it for sync.
   async put(rec, { cloud = true } = {}) {
     this.index.set(rec.id, rec);
     try { await Local.put(rec); } catch { /* memory only */ }
     if (cloud) cloudQueue(rec);
+    Sync.soon();
   },
   // Delete a puzzle, and its uploaded picture once no other saved puzzle uses that picture.
   async remove(id) {
@@ -222,6 +256,7 @@ const Store = {
     this.index.delete(id);
     try { await Local.del(id); } catch { /* ignore */ }
     cloudDelete(id);
+    if (rec) Sync.deleted(rec);
     if (rec && rec.source && rec.source.kind === 'upload') {
       const others = this.list().filter(r => r.source && r.source.img === rec.source.img);
       if (!others.length) {
@@ -236,6 +271,8 @@ const Store = {
   async getImage(rec) {
     const src = rec.source || {};
     try { const b = await Local.getImg(src.img); if (b) return b; } catch { /* fall through */ }
+    const got = await Sync.picture(src.img);
+    if (got) { Local.putImg(src.img, got).catch(() => {}); return got; }
     if (src.asset) {
       try {
         const res = await withTimeout(fetch('/_blob/' + src.asset), 20000);
@@ -255,10 +292,11 @@ const Store = {
   },
   // One sentence for the Saved puzzles dialog saying where progress is kept.
   describe() {
+    if (Sync.base) return Sync.describe();
     if (Cloud.state === 'on') return { on: true, text: Cloud.note || 'Saved to your account and this browser. Progress follows you to other devices.' };
     if (Cloud.state === 'connecting') return { on: false, text: 'Connecting to your account…' };
     if (this.mode === 'memory') return { on: false, text: 'This browser view blocks storage. Progress lasts until you close the page; use Export to keep a copy.' };
-    return { on: false, text: 'Saved in this browser. Use Export to move a puzzle to another device.' };
+    return { on: false, text: 'Saved in this browser. Use Export to move one puzzle to another device, or Back up all for every puzzle.' };
   },
 };
 

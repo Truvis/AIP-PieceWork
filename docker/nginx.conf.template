@@ -1,0 +1,130 @@
+# docker/nginx.conf.template: the web server's configuration. docker/prepare.mjs replaces the placeholder
+# (in the policy below) with the fingerprint of the game's one script while the image is built.
+#
+# It serves the game, and it keeps saved puzzles as files under /data, with nothing but nginx's own WebDAV
+# module (https://nginx.org/en/docs/http/ngx_http_dav_module.html): there is no program to attack. The browser
+# never replaces a file, it only adds and clears away versions; src/js/03c-sync.js explains how.
+
+# How long browsers may keep a file: the page is checked on every visit, pictures are kept for 30 days
+# (the thumbnail sheets carry their version in the address), saved puzzles never.
+map $uri $piecework_cache {
+    default               "no-cache";
+    ~^/photos/.+\.jpg$    "public, max-age=2592000";
+    ~^/sync/              "no-store";
+}
+
+# Defence in depth. The page runs exactly one script, the one built into the image, and may load only its own
+# pictures; it can send nothing to any other server. (style-src needs 'unsafe-inline' because the page
+# positions its panels with inline styles.) What players have stored is never treated as a page at all.
+map $uri $piecework_policy {
+    default     "default-src 'none'; script-src '__SCRIPT_HASH__'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+    ~^/sync/    "default-src 'none'; sandbox; frame-ancestors 'none'";
+}
+map $uri $piecework_disposition {
+    default     "";
+    ~^/sync/    "attachment";
+}
+
+# Under which names saved puzzles are handed out. A website elsewhere can point a name of its own at this
+# server and so slip into the visitor's home network (DNS rebinding); such a name is never one of these. A real
+# domain has to be allowed with PIECEWORK_HOSTS (docker/40-piecework-hosts.sh writes the included file).
+map $host $piecework_known_host {
+    default                                            0;
+    localhost                                          1;
+    ~^[0-9.]+$                                         1;
+    ~^\[[0-9a-f:.]+\]$                                 1;
+    ~^[a-z0-9_-]+$                                     1;
+    ~\.(local|localhost|lan|home|internal|home\.arpa)$ 1;
+    include /tmp/piecework-hosts*.map;
+}
+# Saved puzzles are refused under an unknown name, and to requests without the game's own header, which a
+# page of another website cannot add.
+map "$piecework_known_host:$http_x_piecework:$uri" $piecework_refuse {
+    default          0;
+    ~^1:1:/sync/     0;
+    ~^[01]:[^:]*:/sync/  1;
+}
+# Everything outside /sync/ can only be read.
+map "$request_method:$uri" $piecework_method_ok {
+    default                              0;
+    ~^(GET|HEAD):                        1;
+    ~^(PUT|DELETE):/sync/(puzzles|pictures)/.  1;
+}
+# A burst of a few hundred saves (a browser sending everything it has) passes; a flood does not.
+map $uri $piecework_limit_key {
+    default     "";
+    ~^/sync/    $binary_remote_addr;
+}
+limit_req_zone $piecework_limit_key zone=sync:1m rate=50r/s;
+
+server {
+    listen 8080;
+    # (IPv4 only on purpose: with an IPv6 line nginx refuses to start on hosts that have IPv6 switched off,
+    # and Docker's published port reaches the container over IPv4 in any case.)
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+    # Relative redirects, so any port mapping or reverse proxy in front works.
+    absolute_redirect off;
+    client_max_body_size 1k;
+
+    if ($piecework_method_ok = 0) { return 405; }
+    if ($piecework_refuse) { return 403; }
+
+    # (Headers with an empty value are not sent. All of them stand here, because one add_header inside a
+    # location would switch off every one of these for it.)
+    add_header Content-Security-Policy $piecework_policy always;
+    add_header Content-Disposition $piecework_disposition always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Cache-Control $piecework_cache always;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json text/markdown text/plain;
+    gzip_min_length 1024;
+
+    location / { try_files $uri $uri/ =404; }
+    location ~ /\. { return 404; }
+    location ~ \.md$ { default_type "text/plain; charset=utf-8"; types { } }
+    location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
+
+    # Saved puzzles: the list, and one file per version. Only names of exactly this form exist. New files are
+    # written beside their place and then moved there, so nobody ever reads half of one.
+    location = /sync/puzzles/ {
+        limit_req zone=sync burst=600 nodelay;
+        limit_req_status 429;
+        log_not_found off;
+        root /data;
+        autoindex on;
+        autoindex_format json;
+    }
+    location ~ "^/sync/puzzles/s_[a-z0-9]{4,40}\.[0-9]{1,9}\.[a-z0-9]{6,12}\.[a-z0-9]{1,12}\.(json|gone)$" {
+        limit_req zone=sync burst=600 nodelay;
+        limit_req_status 429;
+        log_not_found off;
+        root /data;
+        types { application/json json gone; }
+        client_max_body_size 4m;
+        client_body_temp_path /data/tmp;
+        dav_methods PUT DELETE;
+        dav_access user:rw;
+        create_full_put_path on;
+    }
+    # Pictures that players uploaded, handed out as plain bytes only.
+    location ~ "^/sync/pictures/img_[a-z0-9_]{4,60}$" {
+        limit_req zone=sync burst=600 nodelay;
+        limit_req_status 429;
+        log_not_found off;
+        root /data;
+        types { }
+        default_type application/octet-stream;
+        client_max_body_size 25m;
+        client_body_temp_path /data/tmp;
+        dav_methods PUT DELETE;
+        dav_access user:rw;
+        create_full_put_path on;
+    }
+    location /sync/ { return 404; }
+}

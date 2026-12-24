@@ -14,6 +14,7 @@ const ok = (name, cond, extra = '') => { results.push([cond ? 'PASS' : 'FAIL', n
 // requests (a missing favicon is ignored).
 async function boot(ctxOpts) {
   const ctx = await browser.newContext(ctxOpts);
+  await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   page.on('response', r => { if (r.status() >= 400 && !/favicon\.ico$/.test(r.url())) errs.push('HTTP ' + r.status() + ' ' + r.url()); });

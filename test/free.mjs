@@ -7,7 +7,9 @@
 // CHROME_PATH picks the browser binary; PIECEWORK_URL points the test at another copy of the game.
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
+const page = await ctx.newPage();
 const errs = []; page.on('pageerror', e => errs.push(String(e)));
 // Count failures so the exit code can report them.
 let fails = 0;

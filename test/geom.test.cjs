@@ -1,6 +1,6 @@
 // test/geom.test.cjs — checks the puzzle-cutting geometry directly, with no browser: for every cut style,
 // piece count, picture shape and several random seeds it builds the cut and verifies the invariants
-// below. Takes about half a minute. Exits with 1 if any configuration fails.
+// below. Takes about a minute. Exits with 1 if any configuration fails.
 //
 // How to run it:  node test/geom.test.cjs   (no server and no Playwright needed; test/run-all.mjs runs it
 // as the "geom" suite). It is CommonJS (.cjs) because it loads the game's source with the vm module.
@@ -39,16 +39,19 @@ function selfIntersects(pts) {
   return null;
 }
 
-// The grid of configurations: 6 cut styles x 6 piece counts x 4 picture shapes (3:2, square, 2:3 and a
-// wide 7:3) x 3 seeds, plus two irregularity levels for the organic cut and two tab sizes where tabs
-// exist. That is 864 cuts.
-const cuts = ['classic', 'organic', 'wavy', 'square', 'hex', 'triangle'];
+// The grid of configurations: 7 cut styles x 6 piece counts x 4 picture shapes (3:2, square, 2:3 and a
+// wide 7:3) x 3 seeds, plus two irregularity levels for the organic and mixed cuts and two tab sizes
+// where tabs exist. That is 1,152 cuts.
+// Name styles on the command line to check only those, e.g.  node test/geom.test.cjs mixed hex
+// (several such runs side by side finish sooner than one full run).
+const only = process.argv.slice(2);
+const cuts = ['classic', 'organic', 'wavy', 'square', 'hex', 'triangle', 'mixed'].filter(c => !only.length || only.includes(c));
 const Ns = [6, 12, 48, 150, 500, 1000];
 const aspects = [[3000, 2000], [2000, 2000], [1500, 2250], [3200, 1371]];
 let fails = 0, checks = 0;
 const t0 = Date.now();
 for (const cut of cuts) for (const N of Ns) for (const [W, H] of aspects) for (const seed of [1, 77, 4242]) {
-  for (const irregular of cut === 'organic' ? [0, 1] : [0.5]) for (const tab of cut === 'square' || cut === 'wavy' ? [0.1] : [0.08, 0.13]) {
+  for (const irregular of cut === 'organic' || cut === 'mixed' ? [0, 1] : [0.5]) for (const tab of cut === 'square' || cut === 'wavy' ? [0.1] : [0.08, 0.13]) {
     // fitGrid() picks the columns and rows that best match the requested piece count for this shape.
     const fit = fitGrid(cut, N, W, H);
     const spec = { cut, W, H, cols: fit.cols, rows: fit.rows, seed, tab, irregular };
@@ -90,6 +93,31 @@ for (const cut of cuts) for (const N of Ns) for (const [W, H] of aspects) for (c
     const rel = Math.abs(area - W * H) / (W * H);
     if (rel > 0.002) { console.log('AREA', tag, rel.toFixed(4)); fails++; }
   }
+}
+// Saved puzzles store only the seed and cut the pieces again when they are opened, so a style that has
+// shipped must keep producing exactly the same cut for ever. These fingerprints were taken from the
+// version before the mixed cut was added; if one changes, everybody's saved puzzles of that style break.
+const FINGERPRINTS = {
+  classic: '28e039661dc6c300', organic: '0ae3d7cc8580aaa3', wavy: '90df4d94c0ceafcf',
+  square: '74ce712c9d215914', hex: '067b97ed72082899', triangle: '36efa648f8616d2c',
+  mixed: '68c7c5166c5f2f41',
+};
+const round = (k, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v);
+for (const [cut, want] of Object.entries(FINGERPRINTS)) {
+  const h = require('crypto').createHash('sha256');
+  for (const N of [24, 150, 500]) for (const [W, H] of [[3000, 2000], [1500, 2250]]) for (const seed of [1, 77, 123456789]) {
+    const f = fitGrid(cut, N, W, H), g = buildCut({ cut, W, H, cols: f.cols, rows: f.rows, seed, tab: 0.1, irregular: 0.5 });
+    h.update(JSON.stringify(g.edges.map(e => [e.va, e.vb, e.segs]), round));
+  }
+  const got = h.digest('hex').slice(0, 16);
+  if (got !== want) { console.log('CUT CHANGED', cut, 'was', want, 'now', got); fails++; }
+}
+// The mixed cut lives up to its name: every connector turns up, and no single one dominates.
+{
+  const f = fitGrid('mixed', 500, 3000, 2000), g = buildCut({ cut: 'mixed', W: 3000, H: 2000, cols: f.cols, rows: f.rows, seed: 5, tab: 0.1, irregular: 0.5 });
+  const n = {}; let total = 0;
+  for (const e of g.edges) if (e.prm) { n[e.prm.form] = (n[e.prm.form] || 0) + 1; total++; }
+  if (Object.keys(n).length !== 7 || Math.max(...Object.values(n)) > total * 0.35) { console.log('MIX', JSON.stringify(n)); fails++; }
 }
 // Summary line, then the exit code (0 = every configuration passed).
 console.log(`${checks} cut configurations checked, ${fails} failing, ${((Date.now() - t0) / 1000).toFixed(1)}s`);

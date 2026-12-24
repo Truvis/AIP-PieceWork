@@ -101,7 +101,7 @@ button { cursor: pointer; }
 /* Zen mode (Z) hides the controls; this button brings them back. */
 #zenOut { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); opacity: 0.55; }
 #zenOut:hover, #zenOut:focus-visible { opacity: 1; }
-body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop { display: none; }
+body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop, body.zen #trays { display: none; }
 
 /* Popover menus: main menu, sort, finish and music. */
 .pop { position: fixed; z-index: 20; min-width: 230px; max-width: min(340px, calc(100vw - 24px)); padding: 6px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
@@ -140,10 +140,11 @@ body.zen #hud, body.zen #dock, body.zen #rotPad, body.zen #boxtop { display: non
 #boxtop canvas { display: block; width: 100%; height: auto; }
 #boxtop .grip { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--ink) 35%, transparent) 50%, transparent 62%, color-mix(in srgb, var(--ink) 35%, transparent) 62%, transparent 74%); }
 
-/* Toast messages, top centre. */
+/* Toast messages, top centre. They never get in the way of the table: a press goes through them to the piece
+   underneath; only a button inside one takes presses. */
 #toasts { position: absolute; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: min(460px, calc(100% - 32px)); }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 14px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); font-size: 14px; animation: toastIn 0.18s ease-out; }
-.toast button { border: 0; background: color-mix(in srgb, var(--mark) 28%, transparent); padding: 5px 10px; border-radius: 7px; font-weight: 700; white-space: nowrap; }
+.toast { pointer-events: none; display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 14px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); font-size: 14px; animation: toastIn 0.18s ease-out; }
+.toast button { pointer-events: auto; border: 0; background: color-mix(in srgb, var(--mark) 28%, transparent); padding: 5px 10px; border-radius: 7px; font-weight: 700; white-space: nowrap; }
 @keyframes toastIn { from { transform: translateY(-6px); opacity: 0; } }
 
 /* Finish card, then the shared button styles (.btn). */
@@ -306,6 +307,103 @@ details.fine[open] summary { margin-bottom: 8px; }
 kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--card); white-space: nowrap; }
 .tablewrap { overflow-x: auto; }
 
+/* Trays (07b-trays.js): a column at the right, or a strip above the toolbar on narrow screens. --tray is
+   the colour of the tray that is showing. */
+#trays { position: absolute; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 206px; display: flex; flex-direction: column; overflow: hidden; border-top: 3px solid var(--tray, var(--line)); }
+#trays.over { box-shadow: 0 0 0 3px var(--tray), var(--shadow); }
+.tray-head, .tray-sub { display: flex; align-items: center; gap: 2px; padding: 4px 4px 0 6px; }
+.tray-head .ib, .tray-sub .ib { width: 32px; height: 32px; flex: none; }
+.tray-head .ib svg, .tray-sub .ib svg { width: 17px; height: 17px; }
+#trayTabs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px; }
+.tt { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 7px; border: 1px solid transparent; background: transparent; border-radius: 8px; font-size: 12px; color: var(--ink-2); }
+.tt i { width: 11px; height: 11px; border-radius: 3px; background: var(--tray); }
+.tt[aria-selected="true"] { background: color-mix(in srgb, var(--tray) 20%, transparent); border-color: var(--tray); color: var(--ink); }
+.tt.over { box-shadow: 0 0 0 3px var(--tray); }
+#dock #tTrays.over { box-shadow: inset 0 0 0 3px var(--mark); }
+#trayName { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; padding: 4px 6px; border-radius: 7px; font: 400 16px/1.2 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+#trayName:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.tray-sub .rename { flex: 1; min-width: 0; font: 400 16px/1.2 var(--display); border: 1px solid var(--line); border-radius: 7px; padding: 3px 5px; background: var(--card); }
+/* touch-action lets a finger scroll along the list, while a move across it is ours and lifts the piece. */
+#trayList { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; align-content: start; touch-action: pan-y; }
+.tp { border: 0; padding: 0; background: transparent; border-radius: 8px; aspect-ratio: 1; cursor: grab; touch-action: inherit; -webkit-user-select: none; user-select: none; }
+.tp canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)); pointer-events: none; }
+.tp:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.tp.gone { visibility: hidden; }
+.tp.hinted { box-shadow: 0 0 0 3px var(--mark); animation: hinted 1.1s ease-in-out infinite alternate; }
+@keyframes hinted { to { box-shadow: 0 0 0 6px color-mix(in srgb, var(--mark) 45%, transparent); } }
+.tray-empty { grid-column: 1 / -1; margin: 18px 8px; font-size: 13px; text-align: center; color: var(--ink-2); }
+body.trays-open #rotPad { right: calc(226px + env(safe-area-inset-right, 0px)); }
+body.trays-open #dock { left: calc(50% - 108px); max-width: calc(100% - 250px); }
+body.trays-open #hud { max-width: calc(100% - 240px); }
+
+/* The puzzle is being played in another tab: cover the table. */
+#away { position: absolute; inset: 0; display: grid; place-items: center; z-index: 30; background: rgba(10, 14, 12, 0.55); }
+#away .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 20px 22px; width: min(360px, calc(100% - 32px)); }
+#away b { font: 400 22px/1.2 var(--display); }
+#away p { margin: 8px 0 14px; color: var(--ink-2); }
+
+/* The first-visit question. */
+.hello { padding: 24px 22px 18px !important; text-align: center; }
+#helloTitle:focus { outline: none; }
+.hello h2 { margin: 0 0 18px; font: 400 28px/1.15 var(--display); text-wrap: balance; }
+.hello-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.hello-cards button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 12px; border: 2px solid var(--line); border-radius: 16px; background: transparent; }
+.hello-cards button:hover, .hello-cards button:focus-visible { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 10%, transparent); }
+.hello-cards svg { width: 52px; height: 52px; stroke-width: 1.4; color: var(--mark-ink); }
+.hello-cards b { font: 400 21px/1.1 var(--display); }
+.hello-cards small { font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.hello .note { margin-top: 14px; }
+
+/* Gallery badges: how far a puzzle has got, or a tick when the picture was finished before. */
+.pbadge { position: absolute; right: 6px; top: 6px; font: 700 11px/1 var(--mono); padding: 4px 6px; border-radius: 5px; background: var(--mark); color: #1b1300; }
+.pbadge.done { background: #2f7d57; color: #fff; padding: 3px; }
+.pbadge.done svg { display: block; width: 14px; height: 14px; stroke-width: 3; }
+#sessView { margin-bottom: 10px; }
+
+/* Kids mode (08c-kids.js). Buttons are at least 2 cm on a tablet; the ordinary controls are gone. */
+body.kids #hud, body.kids #dock, body.kids #rotPad, body.kids #trays, body.kids #boxtop, body.kids #zenOut, body.kids #done { display: none; }
+#kidsBar, #kidsDone { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 14px; }
+.kbtn { display: inline-grid; place-items: center; width: 84px; height: 84px; flex: none; border: 0; border-radius: 26px; background: #fffaf0; color: #3a2c10; box-shadow: 0 4px 0 #d9b56a, 0 8px 18px rgba(0, 0, 0, 0.3); }
+.kbtn svg { width: 46px; height: 46px; stroke-width: 2; }
+.kbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9b56a, 0 3px 8px rgba(0, 0, 0, 0.3); }
+.kbtn#kHelp { background: #ffd35c; }
+.kbtn.go { width: 128px; background: #63c27a; color: #06270f; box-shadow: 0 4px 0 #3b8a50, 0 8px 18px rgba(0, 0, 0, 0.3); }
+.kbtn.sm { width: 60px; height: 60px; border-radius: 18px; }
+.kbtn.sm svg { width: 30px; height: 30px; }
+#kidsDone { gap: 16px; }
+#kidsDone b { font: 400 34px/1 var(--display); color: #fffaf0; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+/* The way out: a small padlock that fills while it is held. */
+.kexit { position: relative; overflow: hidden; display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 50%; color: #fffaf0; background: rgba(0, 0, 0, 0.35); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.kexit svg { width: 22px; height: 22px; position: relative; }
+.kexit::before { content: ''; position: absolute; inset: 0; background: var(--mark); transform: scaleY(0); transform-origin: bottom; }
+.kexit.holding::before { transform: scaleY(1); transition: transform 1.5s linear; }
+#confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* The picture chooser. */
+#dlgKids { width: 100vw; height: 100dvh; margin: 0; }
+.kids-in { height: 100%; display: flex; flex-direction: column; background: #245a4c; color: #fffaf0; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.kids-in header { display: flex; align-items: center; gap: 14px; padding: 14px 18px; flex-wrap: wrap; }
+.kids-in h2 { margin: 0; font: 400 32px/1.1 var(--display); }
+.kstars { display: inline-flex; align-items: center; gap: 4px; font: 400 26px/1 var(--display); color: #ffd35c; }
+.kstars svg { width: 30px; height: 30px; }
+#kidsCounts { margin-left: auto; display: flex; gap: 10px; }
+.kcount { display: grid; justify-items: center; gap: 4px; width: 84px; height: 84px; padding: 8px; border: 4px solid transparent; border-radius: 20px; background: rgba(255, 255, 255, 0.14); color: #fffaf0; }
+.kcount b { font: 700 22px/1 var(--body); align-self: end; }
+.kcount[aria-checked="true"] { background: #fffaf0; color: #3a2c10; border-color: #ffd35c; }
+.kgrid { display: grid; gap: 1.5px; width: 50px; height: 34px; }
+.kgrid i { background: currentColor; border-radius: 1.5px; opacity: 0.8; }
+#kidsPics { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; padding: 6px 18px 28px; align-content: start; }
+.kcard { border: 0; padding: 0; background: transparent; color: inherit; text-align: center; display: grid; gap: 6px; }
+.kcard b { font: 400 18px/1.2 var(--display); }
+.kpic { position: relative; display: block; aspect-ratio: 3 / 2; border-radius: 20px; overflow: hidden; border: 5px solid #fffaf0; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); background: rgba(255, 255, 255, 0.15); }
+.kpic canvas { width: 100%; height: 100%; display: block; }
+.kcard:active .kpic { transform: scale(0.97); }
+.kcard:focus-visible { outline: 4px solid #ffd35c; outline-offset: 4px; border-radius: 22px; }
+.kbadge { position: absolute; right: 8px; top: 8px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #ffd35c; color: #3a2c10; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.kbadge svg { width: 28px; height: 28px; }
+.kbadge.play { background: #63c27a; }
+.kprog { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+.kprog i { display: block; height: 100%; background: #63c27a; }
+
 /* Narrow screens: the New puzzle dialog stacks its two columns and dialogs fill the screen. */
 @media (max-width: 860px) {
   .new-body { grid-template-columns: minmax(0, 1fr); overflow: auto; }
@@ -315,6 +413,10 @@ kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-bottom-w
   .sheet { width: 100vw; height: 100dvh; }
   .sheet .sheet-in { border-radius: 0; border: 0; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
   dialog.sheet { margin: 0; }
+  .sheet.narrow { width: 100vw; max-height: 100dvh; }
+  /* The two short questions stay small, in the middle. */
+  #dlgHello, #dlgConfirm { margin: auto; width: calc(100vw - 24px); max-width: 560px; }
+  #dlgHello .sheet-in, #dlgConfirm .sheet-in { border-radius: 16px; padding: 0; }
 }
 /* Phones: smaller controls and no full-screen button. */
 @media (max-width: 520px) {
@@ -326,6 +428,42 @@ kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-bottom-w
   .sess-item .th { width: 78px; }
   .cuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #boxtop { width: 180px; }
+  /* Hide controls is in the menu as well; the toolbar needs the room. */
+  #tZen { display: none; }
+  .hello-cards { grid-template-columns: minmax(0, 1fr); }
+  .hello-cards button { display: grid; grid-template-columns: 52px 1fr; justify-items: start; text-align: left; gap: 0 14px; padding: 12px 14px; }
+  .hello-cards span { grid-row: 1 / 3; }
+  .kids-in header { gap: 10px; padding: 10px 12px; }
+  .kids-in h2 { font-size: 24px; }
+  #kidsCounts { order: 5; margin: 0; width: 100%; justify-content: space-between; }
+  .kcount { width: 76px; height: 74px; }
+  .kids-in .kexit { margin-left: auto; }
+  #kidsPics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 4px 12px 20px; }
+  .kcard b { font-size: 15px; }
+  #kidsBar { gap: 8px; }
+  .kbtn { width: 68px; height: 68px; border-radius: 22px; }
+  .kbtn svg { width: 38px; height: 38px; }
+  .kbtn.go { width: 92px; }
+  #kidsDone b { font-size: 24px; white-space: normal; width: 4.5em; }
+}
+/* The tray panel as a strip above the toolbar; its list scrolls sideways. */
+@media (max-width: 640px) {
+  #trays { left: 12px; right: 12px; top: auto; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); width: auto; height: 148px; }
+  #trayList { display: flex; overflow-x: auto; overflow-y: hidden; padding: 2px 6px 6px; touch-action: pan-x; }
+  .tp { width: 68px; height: 68px; flex: none; }
+  .tray-sub { padding-top: 0; }
+  .tray-empty { margin: 12px auto; }
+  body.trays-open #rotPad { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(226px + env(safe-area-inset-bottom, 0px)); }
+  body.trays-open #dock { left: 50%; max-width: calc(100% - 24px); }
+  body.trays-open #hud { max-width: calc(100% - 20px); }
+}
+/* Kids mode on a phone held sideways: the buttons go to the left, where they cost no height. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #kidsBar, #kidsDone { flex-direction: column; left: calc(10px + env(safe-area-inset-left, 0px)); top: 50%; bottom: auto; transform: translateY(-50%); gap: 8px; }
+  .kbtn, .kbtn.go { width: 62px; height: 62px; border-radius: 20px; }
+  .kbtn svg { width: 34px; height: 34px; }
+  .kexit { width: 40px; height: 40px; }
+  #kidsDone b { font-size: 20px; width: 4em; white-space: normal; text-align: center; }
 }
 /* Reduced motion: no interface animations (the table's own animations follow the Reduce motion setting). */
 @media (prefers-reduced-motion: reduce) {
@@ -333,4 +471,6 @@ kbd { font: 500 12px var(--mono); border: 1px solid var(--line); border-bottom-w
   .box.flash .lid { animation: none; }
   .pop button.mi .eq i { animation: none; height: 8px; }
   .prog > i { transition: none; }
+  .tp.hinted { animation: none; }
+  .kbtn:active, .kcard:active .kpic { transform: none; }
 }

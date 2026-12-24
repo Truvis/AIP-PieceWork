@@ -19,6 +19,7 @@
 //                    numeric prefixes (00-util.js … 09-main.js) are what keep that order right.
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'crypto';
 import { fileURLToPath } from 'url';
 
 // Absolute path of the folder this script lives in, so the build works from any current directory.
@@ -46,7 +47,10 @@ if (/<\/style/i.test(css)) throw new Error('"</style" inside styles.css would cl
 // Scripts: every src/js/*.js file in name order, each preceded by a banner naming its source file
 // so the built page is still easy to find your way around in.
 const jsFiles = fs.readdirSync(F('src/js')).filter(f => f.endsWith('.js')).sort();
-const js = jsFiles.map(f => `/* ${f} */\n` + fs.readFileSync(F('src/js/' + f), 'utf8')).join('\n');
+// A fingerprint of the thumbnail sheets goes into their addresses (02f-photolib.js explains why).
+const sheets = createHash('sha256');
+for (const f of fs.readdirSync(F('photos')).filter(f => /^atlas-\d+\.jpg$/.test(f)).sort()) sheets.update(fs.readFileSync(F('photos/' + f)));
+const js = jsFiles.map(f => `/* ${f} */\n` + fs.readFileSync(F('src/js/' + f), 'utf8')).join('\n').replace('__ATLAS_VERSION__', sheets.digest('hex').slice(0, 8));
 // The HTML parser does not understand JavaScript: inside a <script> element it only looks for
 // "</script". It also treats "<!--" followed by "<script" specially and can swallow the real end
 // tag. None of these may appear anywhere in the scripts, comments included.
@@ -58,7 +62,7 @@ const markup = fs.readFileSync(F('src/markup.html'), 'utf8');
 // artifact viewer (it lets the table reach the screen edges there); other hosts ignore it.
 const head = `<title>Piecework Jigsaw</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Jigsaw puzzles from 282 real photographs and public-domain paintings, 44 illustrations or your own pictures, with six cut styles, rotation, hints, auto-finish, saved sessions and 13 background music styles.">
+<meta name="description" content="Jigsaw puzzles from 282 real photographs and public-domain paintings, 44 illustrations or your own pictures, with seven cut styles, trays to sort pieces into, Kids mode, rotation, hints, saved sessions and 13 background music styles.">
 <style>
 ${css}
 </style>`;

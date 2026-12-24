@@ -10,6 +10,12 @@
    together exactly when their transforms are equal, so snapping is a matter of
    comparing transforms, and the frame is simply the identity transform. */
 
+// Trays: containers beside the table for pieces the player has put aside (07b-trays.js shows them). A group
+// in a tray keeps g.tray = the tray's id. It is not on the table: it is not drawn there, cannot be hit,
+// and nothing snaps to it; it still counts as part of the puzzle. At most six trays, one per colour.
+const TRAY_COLORS = ['#e9a100', '#3f8fd2', '#4c9f50', '#d0563f', '#8f6bcb', '#6d7a75'];
+const defaultTrays = () => [1, 2, 3].map(id => ({ id, name: 'Tray ' + id }));
+
 // One puzzle in play. params = the puzzle's options (W, H, rotation mode, frame, …); geo = buildCut's result.
 class Puzzle {
   constructor(params, geo) {
@@ -34,12 +40,13 @@ class Puzzle {
     for (const p of this.pieces) { rad = Math.max(rad, p.rad); ext = Math.max(ext, p.bbox[2] - p.bbox[0], p.bbox[3] - p.bbox[1]); }
     this.slot = params.rotation === 'free' ? rad * 2 * 1.02 : ext * 1.08;
     this.labels = [];
+    this.trayList = defaultTrays(); this.trayNext = 1;
   }
   // Create a group from piece ids, with its transform (x, y, r) and stacking order z.
   addGroup(pids, x, y, r, z, locked = false) {
     // Group fields: c/s = cos/sin of r; lb = bounding box and lc = centre (both in picture coordinates);
     // outline = cached outline path; wb/wbKey = cached table-space bounding box and the state it was made for.
-    const g = { id: this.nextId++, pieces: pids.slice(), x, y, r: 0, c: 1, s: 0, z: z ?? this.zTop++, locked, ver: 0, lb: null, lc: null, outline: null, wb: null, wbKey: '' };
+    const g = { id: this.nextId++, pieces: pids.slice(), x, y, r: 0, c: 1, s: 0, z: z ?? this.zTop++, locked, ver: 0, lb: null, lc: null, outline: null, wb: null, wbKey: '', tray: 0, trayAt: 0 };
     this.setRot(g, r);
     for (const pid of pids) this.of[pid] = g.id;
     this.groups.set(g.id, g);
@@ -113,7 +120,7 @@ class Puzzle {
         if (seen.has(hid)) continue;
         seen.add(hid);
         const h = this.groups.get(hid);
-        if (Math.abs(angDiff(g.r, h.r)) > rtol) continue;
+        if (h.tray || Math.abs(angDiff(g.r, h.r)) > rtol) continue;
         const a = this.w(g, P.cx, P.cy), b = this.w(h, P.cx, P.cy);
         const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (d <= tol && (!best || d < best.d)) best = { h, d, pid, q };
@@ -129,6 +136,7 @@ class Puzzle {
   }
   /** move g onto the target transform, then join everything that now coincides */
   snapTo(g, target, lockPlaced) {
+    g.tray = 0;
     if (target) this.setT(g, target.x, target.y, target.r); else this.setT(g, 0, 0, 0);
     return this.joinCoincident(g, lockPlaced);
   }
@@ -144,7 +152,7 @@ class Puzzle {
         if (seen.has(hid)) continue;
         seen.add(hid);
         const h = this.groups.get(hid);
-        if (h && this.same(g, h)) { next.push(...h.pieces); g = this.merge(g, h); joined++; }
+        if (h && !h.tray && this.same(g, h)) { next.push(...h.pieces); g = this.merge(g, h); joined++; }
       }
       frontier = next;
     }
@@ -158,6 +166,7 @@ class Puzzle {
     for (const pid of gone.pieces) { keep.pieces.push(pid); this.of[pid] = keep.id; }
     keep.z = Math.max(keep.z, gone.z);
     keep.locked = keep.locked || gone.locked;
+    keep.tray = 0;
     this.groups.delete(gone.id);
     this.refreshGroup(keep);
     this.mergedInto = this.mergedInto || new Map();
@@ -169,7 +178,7 @@ class Puzzle {
   // Locking: when lockPlaced is on, a group sitting exactly in the frame is locked (cannot be picked up)
   // and moved to the bottom layer; otherwise it is unlocked and brought back on top.
   updateLock(g, lockPlaced) {
-    const home = this.p.frame && this.atHome(g);
+    const home = this.p.frame && !g.tray && this.atHome(g);
     const want = !!(lockPlaced && home);
     if (want && (!g.locked || g.z > -1e8)) { g.locked = true; g.z = this.zLow++; }
     else if (!want && g.locked) { g.locked = false; g.z = this.zTop++; }
@@ -183,7 +192,7 @@ class Puzzle {
   progress() {
     const joined = this.N - this.groups.size;
     let placed = 0;
-    for (const g of this.groups.values()) if (g.pieces.length > 1 || (this.p.frame && this.atHome(g))) placed += g.pieces.length;
+    for (const g of this.groups.values()) if (g.pieces.length > 1 || (this.p.frame && !g.tray && this.atHome(g))) placed += g.pieces.length;
     return { joined, total: Math.max(1, this.N - 1), placed, frac: this.N > 1 ? joined / (this.N - 1) : 1 };
   }
   // Bring a group to the front (locked groups stay at the bottom).
@@ -236,12 +245,12 @@ class Puzzle {
     const [cx, cy] = this.center(g);
     this.move(g, sx - cx, sy - cy);
   }
-  // Loose pieces: single, unlocked groups.
-  singles() { return Array.from(this.groups.values()).filter(g => g.pieces.length === 1 && !g.locked); }
+  // Loose pieces on the table: single, unlocked groups that are not in a tray.
+  singles() { return Array.from(this.groups.values()).filter(g => g.pieces.length === 1 && !g.locked && !g.tray); }
   // Areas to keep clear when laying pieces out: the frame and every group not being moved.
   obstacles(exclude) {
     const out = [[0, 0, this.W, this.H]];
-    for (const g of this.groups.values()) if (!exclude.has(g.id)) out.push(this.worldBox(g));
+    for (const g of this.groups.values()) if (!g.tray && !exclude.has(g.id)) out.push(this.worldBox(g));
     return out;
   }
   // Lay all loose pieces out round everything else, in order of keyFn (or shuffled).
@@ -253,6 +262,51 @@ class Puzzle {
     this.labels = [];
     this.ver++;
     return loose.length;
+  }
+
+  /* trays ───────────────────────── */
+  // Put a group into a tray (id), or back on the table (0). Pieces locked in the frame stay there.
+  // Returns true when something changed.
+  setTray(g, id) {
+    if (!g || g.locked || g.tray === id || (id && !this.trayList.some(t => t.id === id))) return false;
+    g.tray = id;
+    if (id) g.trayAt = this.trayNext++; else this.bringToTop(g);
+    g.ver++; this.ver++;
+    return true;
+  }
+  // The groups in a tray, in the order they were put there.
+  inTray(id) { return Array.from(this.groups.values()).filter(g => g.tray === id).sort((a, b) => a.trayAt - b.trayAt); }
+  // Free places for n loose pieces near the frame, clear of everything on the table.
+  freeSlots(n, moving = new Set()) { return this.ringSlots(n, this.obstacles(moving)); }
+  // Children's layout: the frame, and beside or below it a block with everything loose, arranged so that
+  // it all is as large as possible at once on a screen of this shape (width / height). Nothing lies on the
+  // frame or under another piece, so there is always a clear place to build.
+  besideFrame(rng, viewAspect) {
+    const loose = rng.shuffle(Array.from(this.groups.values()).filter(g => !g.locked && !g.tray)), n = loose.length;
+    if (!n) return;
+    // The spacing of the block: the largest group. (Outline boxes include the curves' control points and
+    // are a little too large, hence 0.94.)
+    let S = 0;
+    for (const g of loose) { const b = this.worldBox(g); S = Math.max(S, b[2] - b[0], b[3] - b[1]); }
+    S *= 0.94;
+    const gap = S * 0.2;
+    let best = null;
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols), bw = cols * S, bh = rows * S;
+      for (const side of [true, false]) {
+        const w = side ? this.W + gap + bw : Math.max(this.W, bw), h = side ? Math.max(this.H, bh) : this.H + gap + bh;
+        const k = Math.min(viewAspect / w, 1 / h);
+        if (!best || k > best.k) best = { k, cols, side, bw, bh };
+      }
+    }
+    const { cols, side, bw, bh } = best;
+    const x0 = side ? this.W + gap : (this.W - bw) / 2, y0 = side ? (this.H - bh) / 2 : this.H + gap;
+    loose.forEach((g, i) => {
+      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), b = this.worldBox(g);
+      this.move(g, x0 + (bw - inRow * S) / 2 + (i % cols) * S + S / 2 - (b[0] + b[2]) / 2, y0 + row * S + S / 2 - (b[1] + b[3]) / 2);
+    });
+    this.labels = [];
+    this.ver++;
   }
   /** lay clusters out as labelled trays below everything that is assembled */
   // Lay groups out in labelled trays below everything assembled (used by sorting by colour or shape).
@@ -285,7 +339,10 @@ class Puzzle {
   serialize() {
     const g = [];
     for (const v of this.groups.values()) g.push([Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100, Math.round(v.r * 1000) / 1000, v.z > -1e8 ? v.z : -1, v.locked ? 1 : 0, ...v.pieces]);
-    return { g, labels: this.labels };
+    // Trays go in a field of their own, naming each group by one of its pieces. An older version of the
+    // game ignores the field and finds the pieces on the table where they last lay.
+    const trays = this.trayList.map(t => ({ id: t.id, name: t.name, p: this.inTray(t.id).map(v => v.pieces[0]) }));
+    return { g, labels: this.labels, trays };
   }
   // Restore saved state, but only if it lists every piece exactly once; otherwise return false (the
   // caller then starts the puzzle afresh).
@@ -293,22 +350,38 @@ class Puzzle {
     if (!st || !Array.isArray(st.g)) return false;
     const seen = new Uint8Array(this.N);
     let count = 0;
-    for (const a of st.g) for (const pid of a.slice(5)) { if (pid < 0 || pid >= this.N || seen[pid]) return false; seen[pid] = 1; count++; }
+    for (const a of st.g) if (!Array.isArray(a) || a.length < 6 || ![a[0], a[1], a[2]].every(Number.isFinite)) return false;
+    for (const a of st.g) for (const pid of a.slice(5)) { if (!Number.isInteger(pid) || pid < 0 || pid >= this.N || seen[pid]) return false; seen[pid] = 1; count++; }
     if (count !== this.N) return false;
     this.groups.clear(); this.nextId = 1; this.zTop = 1; this.zLow = -1e9; this.mergedInto = null;
     for (const a of st.g) {
       const g = this.addGroup(a.slice(5), a[0], a[1], a[2], a[3] >= 0 ? a[3] : undefined, false);
       this.zTop = Math.max(this.zTop, g.z + 1);
     }
+    this.restoreTrays(st.trays);
     this.relock(lockPlaced);
-    this.labels = Array.isArray(st.labels) ? st.labels : [];
+    this.labels = (Array.isArray(st.labels) ? st.labels : []).filter(l => l && Number.isFinite(l.x) && Number.isFinite(l.y) && typeof l.text === 'string').slice(0, 200);
     return true;
+  }
+  // Restore the trays from a saved puzzle, which may be an imported file: anything malformed is dropped.
+  restoreTrays(saved) {
+    this.trayList = defaultTrays(); this.trayNext = 1;
+    if (!Array.isArray(saved)) return;
+    const list = saved.filter(t => t && Number.isInteger(t.id) && t.id >= 1 && t.id <= TRAY_COLORS.length);
+    const ids = new Set();
+    const good = list.filter(t => !ids.has(t.id) && ids.add(t.id));
+    if (!good.length) return;
+    this.trayList = good.map(t => ({ id: t.id, name: String(t.name || 'Tray ' + t.id).slice(0, 24) }));
+    for (const t of good) for (const pid of Array.isArray(t.p) ? t.p : []) if (Number.isInteger(pid) && pid >= 0 && pid < this.N) this.setTray(this.groupOf(pid), t.id);
   }
 }
 
-/* average colour + shape class per piece, for sorting */
-// Average colour of every piece, for colour sorting: shrink the picture to 1/8 size and average the
-// pixels inside each piece's bounding box (a quick approximation).
+/* main colour + shape class per piece, for sorting */
+// The main colour of every piece, for colour sorting, measured on a copy of the picture at 1/8 size. Not
+// the average: a piece that is half orange and half green averages to a muddy grey and would land in the
+// wrong tray. Instead every pixel inside the piece votes for its colour group; the group with most votes
+// wins (p.bucket), and p.hsl is the average of just the winning pixels. Vivid colours count a little more
+// than greys and darks, as they do for the eye.
 function pieceStats(pz, img) {
   const sw = Math.max(16, Math.round(pz.W / 8)), sh = Math.max(16, Math.round(pz.H / 8));
   const c = makeCanvas(sw, sh), g = c.getContext('2d', { willReadFrequently: true });
@@ -316,19 +389,30 @@ function pieceStats(pz, img) {
   let d = null;
   try { d = g.getImageData(0, 0, sw, sh).data; } catch { /* a picture the page may not read back (opened from disk): no colours */ }
   const kx = sw / pz.W, ky = sh / pz.H;
-  if (!d) { for (const p of pz.pieces) { p.avg = [128, 128, 128]; p.hsl = rgbHsl(p.avg); } return; }
+  if (!d) { for (const p of pz.pieces) { p.hsl = rgbHsl([128, 128, 128]); p.bucket = 'Greys'; } return; }
   for (const p of pz.pieces) {
     const [x0, y0, x1, y1] = p.poly.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
-    let r = 0, gg = 0, b = 0, n = 0;
-    for (let y = Math.max(0, Math.floor(y0 * ky)); y <= Math.min(sh - 1, Math.floor(y1 * ky)); y++)
-      for (let x = Math.max(0, Math.floor(x0 * kx)); x <= Math.min(sw - 1, Math.floor(x1 * kx)); x++) {
-        const o = (y * sw + x) * 4; r += d[o]; gg += d[o + 1]; b += d[o + 2]; n++;
-      }
-    p.avg = n ? [r / n, gg / n, b / n] : [128, 128, 128];
-    p.hsl = rgbHsl(p.avg);
+    const votes = new Map();
+    const count = all => {
+      for (let y = Math.max(0, Math.floor(y0 * ky)); y <= Math.min(sh - 1, Math.floor(y1 * ky)); y++)
+        for (let x = Math.max(0, Math.floor(x0 * kx)); x <= Math.min(sw - 1, Math.floor(x1 * kx)); x++) {
+          if (!all && !pointInPoly((x + 0.5) / kx, (y + 0.5) / ky, p.poly)) continue;
+          const o = (y * sw + x) * 4, px = [d[o], d[o + 1], d[o + 2]], hsl = rgbHsl(px), b = colorBucket(hsl);
+          let v = votes.get(b);
+          if (!v) { v = { w: 0, n: 0, r: 0, g: 0, b: 0 }; votes.set(b, v); }
+          v.w += b === 'Greys' || b === 'Darks' || b === 'Lights' ? 1 : 1 + hsl[1] * 0.6;
+          v.n++; v.r += px[0]; v.g += px[1]; v.b += px[2];
+        }
+    };
+    count(false);
+    if (!votes.size) count(true); // a piece smaller than one sample
+    let best = null;
+    for (const [name, v] of votes) if (!best || v.w > best.v.w) best = { name, v };
+    p.bucket = best ? best.name : 'Greys';
+    p.hsl = best ? rgbHsl([best.v.r / best.v.n, best.v.g / best.v.n, best.v.b / best.v.n]) : [0, 0, 0.5];
   }
 }
-// Name the colour group of an average colour (HSL): greys, lights and darks first, then hue ranges.
+// Name the colour group of a colour (HSL): greys, lights and darks first, then hue ranges.
 function colorBucket(hsl) {
   const [h, s, l] = hsl;
   if (s < 0.16 || l < 0.1 || l > 0.93) return l < 0.33 ? 'Darks' : l > 0.7 ? 'Lights' : 'Greys';

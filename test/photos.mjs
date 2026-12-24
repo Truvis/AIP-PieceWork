@@ -23,6 +23,7 @@ const URL_ = (process.env.PIECEWORK_URL || 'http://127.0.0.1:8765/index.html');
 // copy with no photos).
 async function boot(ctxOpts = {}, route) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...ctxOpts });
+  await ctx.addInitScript(() => { try { localStorage.setItem('piecework:hello', '1'); } catch { /* no storage */ } }); // past the first-visit question
   if (route) await ctx.route('**/photos/**', route);
   const page = await ctx.newPage();
   const errs = [];
@@ -45,7 +46,7 @@ const TOTAL = FAMS.reduce((a, [, n]) => a + n, 0);
 let { ctx, page, errs } = await boot();
 // Pieces from a real photo have many different average colours. If the image were unreadable (a
 // cross-origin "tainted" canvas) they would all come out the same and colour sorting would not work.
-let g = await ev(page, () => { const G = window.__piecework.Game, P = G.pz; const avg = new Set(P.pieces.map(p => p.avg.map(Math.round).join(','))); return { src: G.rec.source, W: G.img.width, H: G.img.height, distinct: avg.size, N: P.N }; });
+let g = await ev(page, () => { const G = window.__piecework.Game, P = G.pz; const avg = new Set(P.pieces.map(p => p.hsl.map(v => v.toFixed(2)).join(','))); return { src: G.rec.source, W: G.img.width, H: G.img.height, distinct: avg.size, N: P.N }; });
 ok('first run opens a photo puzzle (Tiger at Rest)', g.src.kind === 'photo' && g.src.id === 'tiger-at-rest', JSON.stringify(g.src));
 ok('photo pixels are readable (colour sorting has real colours)', g.distinct > g.N * 0.5, `${g.distinct} distinct averages for ${g.N} pieces`);
 

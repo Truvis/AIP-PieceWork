@@ -18,8 +18,14 @@ const PhotoLib = {
   probing: null,
   // URL of a picture file (the id is encoded in case it ever contains special characters).
   url(p) { return this.dir + encodeURIComponent(p.id) + '.jpg'; },
-  // URL of sprite sheet number i.
-  atlasURL(i) { return this.dir + 'atlas-' + i + '.jpg'; },
+  // URL of sprite sheet number i. build.mjs replaces the placeholder with a fingerprint of the sheets, so a
+  // browser never pairs a sheet it cached earlier with a newer catalogue (a blob: URL, made once, when the page carries the sheet itself).
+  atlasURL(i) {
+    if (!EMBED) return this.dir + 'atlas-' + i + '.jpg?v=__ATLAS_VERSION__';
+    if (!this.sheets.has(i)) { const b = embeddedBlob('pw-a-' + i); this.sheets.set(i, b ? URL.createObjectURL(b) : ''); }
+    return this.sheets.get(i);
+  },
+  sheets: new Map(), // sprite sheet index → blob: URL (standalone build only)
   atlases: new Map(), // sprite sheet index → Promise of the loaded sheet
   // Load sprite sheet i once (20-second timeout). A failed load is forgotten so the next call retries.
   atlas(i) {
@@ -42,10 +48,11 @@ const PhotoLib = {
   // Download and decode one picture (see the note at the top of this file for why it is done this way).
   async fetchPicture(p) {
     const url = this.url(p);
-    let blob = null;
+    let blob = embeddedBlob('pw-p-' + p.id);
+    if (EMBED && !blob) throw new Error(PHOTO_MISSING);
     // A 404 or 410 means the picture is not in this copy: stop with a clear message. Any other failure
     // (network error, fetch refused on a file:// page) falls through to the <img> attempt below.
-    try {
+    if (!blob) try {
       const res = await withTimeout(fetch(url), 45000, 'The picture took too long to download.');
       if (res.ok) blob = await res.blob();
       else if (res.status === 404 || res.status === 410) { this.state = 'missing'; throw new Error(PHOTO_MISSING); }
