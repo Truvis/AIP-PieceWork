@@ -141,6 +141,40 @@ async function sameMoment() {
   const mine = async p => (await all(p)).filter(r => r.name.startsWith(name)).map(r => r.name).sort().join(', ');
   check('which makes one copy, and both tables stay as they were', await mine(a) === `${name}, ${name} (2)` && await mine(b) === await mine(a) && await placed(a) === pa && await placed(b) === pb, `${await mine(a)}; tables ${await placed(a)}/${pa}, ${await placed(b)}/${pb}`);
 }
+async function comeBack() {
+  // The most ordinary thing: a move, close the page, go on with another device, come back. The page sent its last
+  // save but was gone before the answer came, so it cannot know that the save arrived.
+  for (const [pic, saves] of [['ridge-1', 1], ['snowvillage-8', 4]]) {
+    const { page: pc } = await device({ ignore: /access control checks/ }), { page: tab } = await device();
+    await start(pc, { id: pic }); await play(pc, 4); await pc.round(); await byHand(tab); await tab.round();
+    const id = await recId(pc), name = (await all(pc)).find(r => r.id === id).name, had = (await files(tab, id)).join();
+    await play(pc, 2); const left = await placed(pc);
+    await G(pc, async () => { const S = window.__piecework.Sync; while (S.running) await S.running; S.mark = () => new Promise(() => {}); S.last(); });
+    for (let i = 0; i < 100 && (await files(tab, id)).join() === had; i++) await tab.waitForTimeout(50);
+    await pc.goto('about:blank');
+    await tab.round(); await openRec(tab, id); const got = await placed(tab);
+    for (let i = 0; i < saves; i++) { await play(tab, 1); await tab.round(); }
+    await pc.goto(url); await ready(pc); await pc.round(); await tab.round(); await pc.round();
+    const mine = async p => (await all(p)).filter(r => r.name.startsWith(name)).map(r => r.name).join(', ');
+    check(`close the page, make ${saves} save(s) elsewhere, come back: one puzzle, no copy`, got === left && await mine(pc) === name && await mine(tab) === name && await placed(pc) === left + saves && await recId(pc) === id, `${left} pieces, then ${got}, now ${await placed(pc)}; ${await mine(pc)}`);
+  }
+}
+async function tooLate() {
+  // A split-off copy is saved a second time, long after others have played on with it. (Needs the stand-in server.)
+  if (real) return;
+  const { page: a } = await device(), { page: b } = await device();
+  await start(a, { id: 'aerial-9' }); const id = await recId(a), name = (await all(a)).find(r => r.id === id).name;
+  await play(a, 4); await a.round(); await b.round(); await openRec(b, id); await byHand(a, b); await a.round(); await b.round();
+  await play(a, 2); await play(b, 3); await blind(a); await blind(b); await a.round(); await b.round(); await a.round();
+  const copy = (await all(a)).find(r => r.name === `${name} (2)`).id, owner = await recId(a) === copy ? a : b;
+  const first = writes.find(([p]) => p.includes(`/${copy}.1.`));
+  for (let i = 0; i < 3; i++) { await play(owner, 1); await owner.round(); }
+  const gone = !store.has(first[0]), n = await placed(owner);
+  await G(owner, ([p, body]) => fetch(p.slice(1), { method: 'PUT', body, headers: { 'X-Piecework': '1' } }), [first[0], String(first[1])]);
+  for (let i = 0; i < 2; i++) { await a.round(); await b.round(); }
+  const mine = async p => (await all(p)).filter(r => r.name.startsWith(name)).map(r => r.name).sort().join(', ');
+  check('a save that arrives very late makes no further copy', gone && !store.has(first[0]) && await mine(a) === `${name}, ${name} (2)` && await mine(b) === await mine(a) && await placed(owner) === n, await mine(a));
+}
 async function removal() {
   const { page: a } = await device(), { page: b } = await device();
   await start(a, { id: 'reef-1' }); await play(a, 4); const id = await recId(a); await start(a, { id: 'planets-1' }); await play(a, 2); const keep = await recId(a); await a.round(); await b.round();
@@ -195,11 +229,16 @@ async function hostile() {
   await plant('s_evil0003.1.xaaaaaaaa.0.json', JSON.stringify({ ...JSON.parse(good), id: 's_evil0003', params: { cut: 'classic', W: 1e9, H: 5, cols: 1e6, rows: 1e6, rotation: 'none' } }));
   await plant('s_evil0004.1.xaaaaaaaa.0.json', JSON.stringify({ ...JSON.parse(good), id: await recId(a) }));
   await plant('s_evil0005.1.xaaaaaaaa.0.json', JSON.stringify({ ...JSON.parse(good), id: 's_evil0005', name: 'Broken', camera: { z: 'big', cx: {}, cy: null }, state: { g: [[null, 'x', {}, 1, 0, 0.5]], labels: [{ x: 1, y: 1, text: { a: 1 } }, 7], trays: 'none' } }));
+  // One that claims, with a note that cannot be right, to be the newer state of the good one.
+  const mineIs = await recId(a), headOf = (await files(a, mineIs)).pop().split('.');
+  await plant(`${mineIs}.${headOf[1]}.xzzzzzzzz.${headOf[3]}.json`, JSON.stringify({ ...JSON.parse(good), name: 'Impostor', progress: 0, state: { g: [] }, seen: { constructor: 5, __proto__: { x: 1 }, d12345678: -1 } }));
   const asked = []; a.on('request', r => { if (/example\.com|sync\/(?!puzzles|pictures\/img_)/.test(r.url())) asked.push(r.url()); });
   const { page: b } = await device({ ignore: /picture for this puzzle is not stored/ }); await b.round(); await a.round();
   await b.keyboard.press('o'); await b.waitForTimeout(500);
   const L = await all(b), e = await G(b, () => window.__piecework.Store.index.get('s_evil0001'));
   check('damaged puzzles on the server are skipped, the good ones stay', !L.some(r => ['s_evil0002', 's_evil0003', 's_evil0004'].includes(r.id)) && L.some(r => r.id === JSON.parse(good).id));
+  const G0 = JSON.parse(good), kept = (await all(b)).filter(r => r.name.startsWith(G0.name));
+  check('nor does one push a good puzzle aside by claiming to be newer', kept.length === 1 && kept[0].p === Math.round(G0.progress * 100) && (await all(b)).some(r => r.name === 'Impostor'), JSON.stringify(kept));
   check('a hostile one is harmless: no markup, no outside picture', e && !e.thumb && await G(b, () => window.__pwned === undefined && !document.querySelector('#sessList img[src="x"]')) && !asked.length, asked.join(' '));
   await G(b, async () => { const w = window.__piecework; await w.Game.openHere(w.Store.index.get('s_evil0001')); }); await b.waitForFunction(() => document.getElementById('busy').hidden);
   await openRec(b, 's_evil0005'); await b.waitForTimeout(200);
@@ -240,7 +279,7 @@ async function without() {
   check('a copy without a server never looks for one', !asked.length && await G(page, () => window.__piecework.Sync.base === null && /Saved in this browser/.test(window.__piecework.Store.describe().text)));
 }
 // Several parts at a time; fewer in Firefox and WebKit, which draw much more slowly without a graphics card.
-const parts = [handOver, together, removal, offline, pictures, hostile, newcomer, kids, without, sameMoment];
+const parts = [handOver, together, removal, offline, pictures, hostile, newcomer, kids, without, sameMoment, comeBack, tooLate];
 const worker = async () => { while (parts.length) await parts.shift()(); };
 await Promise.all(Array.from({ length: (process.env.BROWSER || 'chromium') === 'chromium' ? 4 : 3 }, worker));
 if (here) { check('no saved file was ever replaced by a different one', !stray.length, stray.slice(0, 3).join(' ')); here.srv.close(); }

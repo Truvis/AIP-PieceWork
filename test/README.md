@@ -26,8 +26,8 @@ server first (`node test/serve.mjs`) and then, in another terminal, `node test/<
 | `mix.mjs` | variety: no picture twice before all were played, the puzzle of the day, the gallery's marks |
 | `trays.mjs` | trays by mouse, keys and touch; undo, saving, and that nothing leaks out of them |
 | `sessions.mjs` | many puzzles side by side, the same one in two tabs, backup, restore, hostile files |
-| `sync-model.cjs` | the sync rules under random conditions, no browser: devices play, sync, go offline, delete and close at random; no move may be lost, all must end up the same |
-| `sync.mjs` | devices sharing puzzles through a server: taking turns, playing at once, deleting, offline, uploads, hostile data |
+| `sync-model.cjs` | the sync rules under random conditions, no browser: devices play, sync, go offline, delete, close and come back at random, and saves get lost or arrive late; no move may be lost, all must end up the same, and copies are made only for real clashes |
+| `sync.mjs` | devices sharing puzzles through a server: taking turns, playing at once, closing the page and going on elsewhere, deleting, offline, uploads, hostile data |
 | `kids.mjs` | the first-visit question and Kids mode on tablet, phone and laptop |
 | `standalone.mjs` | the single-file edition from disk, offline (skipped without Python 3 and Pillow) |
 | `free.mjs` | any-angle rotation and frameless puzzles |

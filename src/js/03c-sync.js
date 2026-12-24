@@ -16,9 +16,14 @@
 // be mistaken for the other's ancestor, and one of the two becomes a puzzle of its own, 'Name (2)'. No clock
 // is compared anywhere, so it does not matter if a device has the wrong time.
 //
-// Each saved puzzle carries rec.sync = { base, file, sum, updated, pic }: the server version this copy comes
-// from and its file name, a fingerprint of the pieces and the save time then, and whether its uploaded picture
-// is on the server.
+// Not every rival is one. A save can arrive although its answer never comes back (the tab was closed, the
+// network dropped), and it can arrive very late. So every device numbers its saves, notes each one before it is
+// sent (SENT_KEY), and every version says whose saves are in it: seen = { device: number of its last save }.
+// A version whose saves are all in another one is merely an older state of it, and no puzzle of its own.
+//
+// Each saved puzzle carries rec.sync = { base, file, sum, updated, pic, seen }: the server version this copy
+// comes from and its file name, a fingerprint of the pieces and the save time then, whether its uploaded picture
+// is on the server, and whose saves are in it.
 //
 // The player does not wait for any of this: pieces move and puzzles are opened while a round is asking the
 // server something. So whatever a round decided is checked once more at the moment it is carried out: a copy is
@@ -30,11 +35,17 @@ const SYNC_NAME = /^(s_[a-z0-9]{4,40})\.(\d{1,9})\.([a-z0-9]{6,12})\.([a-z0-9]{1
 const SYNC_PICTURE = /^img_[a-z0-9_]{4,60}$/;
 // Puzzles deleted here whose deletion the server has not heard of yet: id → the version that was deleted.
 const GONE_KEY = 'piecework:gone:v1';
+// What this browser has sent: { me: its name, born: since when, n: the number of its last save, by: { puzzle id:
+// the last save of that puzzle whose arrival is not certain yet: { me, n, since, from, marks } } }. from = the
+// version it was made from, marks = the rec.sync that goes with it, since = the first of several saves in a row
+// with this content. The name is random and changes every week: if somebody copies a browser profile to another
+// computer, the two must not pass for one device for long.
+const SENT_KEY = 'piecework:sent:v1';
 
 const Sync = {
   base: typeof document === 'undefined' ? null : (document.querySelector('meta[name="piecework-sync"]') || {}).content || null,
   // 'none' (no server), 'waiting' (not reached yet, or not at the moment), 'on', 'refused' (address not accepted)
-  state: 'none', note: '', running: null, again: false, timer: 0, due: 0, sending: null, leaving: false,
+  state: 'none', note: '', running: null, again: false, timer: 0, due: 0, sending: null, leaving: false, kept: null,
 
   init() {
     if (!this.base) return;
@@ -94,14 +105,59 @@ const Sync = {
       T.files = T.files.filter(g => g !== f);
     }
   },
+  sent() {
+    let o = null, now = Date.now();
+    try { o = JSON.parse(lsGet(SENT_KEY)); } catch { /* start anew */ }
+    if (!o || !o.by || !(o.n >= 0)) o = this.kept || { n: 0, by: {} };
+    return Math.abs(now - o.born) < 7 * 864e5 ? o : { ...o, me: this.tag('d'), born: now };
+  },
+  noteSent(all) {
+    const ids = Object.keys(all.by); // (they are cleared one by one; the limit is only a precaution)
+    if (ids.length > 300) delete all.by[ids.reduce((a, b) => (all.by[a].n < all.by[b].n ? a : b))];
+    this.kept = all; lsSet(SENT_KEY, JSON.stringify(all));
+  },
+  // The save of this puzzle whose arrival is uncertain, if this copy still is what it was made from, or later.
+  open(rec) { const a = this.sent().by[rec.id]; return a && a.from === this.baseOf(rec) && rec.updated >= a.marks.updated ? a : null; },
+  // Whose saves are in this copy.
+  known(rec) {
+    const a = this.open(rec), seen = { ...((rec.sync && rec.sync.seen) || {}) };
+    if (a) seen[a.me] = a.n;
+    return seen;
+  },
+  // Which of the uncertain saves have arrived? It shows in the list: the file, one made from it, or the puzzle
+  // that was split off from it.
+  async recognise(server, elsewhere) {
+    for (const [id, a] of Object.entries(this.sent().by)) {
+      if (elsewhere.has(id)) continue;
+      const T = server.get(id), who = a.marks.base.split('.')[1];
+      if ((T && T.files.some(f => f.key === a.marks.base || f.parent === who)) || server.has(copyId(a.marks.file))) await this.mark(id, a.from, a.marks);
+    }
+  },
+  // If many newer versions have replaced it by now, only the newest one can tell.
+  async recogniseIn(h, rec) {
+    const a = this.open(rec);
+    if (!a || h.key === a.from) return;
+    const seen = await this.readSeen(h);
+    if (!seen || !(seen[a.me] >= a.since)) return;
+    await this.mark(rec.id, a.from, a.marks);
+    if (this.baseOf(rec) === a.from) rec.sync = a.marks; // (rec may be a copy of its own, read from the disk for this round)
+  },
   tag: kind => kind + Math.random().toString(36).slice(2, 10).padEnd(8, '0'),
 
   // Read one version; null when it is gone by now or is not a proper puzzle. Whatever comes from the server
   // may have been put there by anyone who can reach it, so it is checked like an imported file.
   async read(f) {
     const res = await this.ask('puzzles/' + f.name);
+    f.missing = res.status === 404;
     if (!res.ok) return null;
-    try { const rec = await res.json(); delete rec.sync; checkRecord(rec); return rec.id === f.id ? rec : null; } catch { return null; }
+    try { const rec = await res.json(); delete rec.sync; checkRecord(rec); rec.seen = cleanSeen(rec.seen); return rec.id === f.id ? rec : null; } catch { return null; }
+  },
+  // Whose saves are in a version (or in what was deleted); null if it does not say.
+  async readSeen(f) {
+    const res = await this.ask('puzzles/' + f.name);
+    f.missing = res.status === 404;
+    if (!res.ok) return null;
+    try { return cleanSeen((await res.json()).seen) || null; } catch { return null; }
   },
   // Write a version of a puzzle on top of h (null = the first one). Returns the new file's entry; f.marks is
   // the rec.sync that goes with it.
@@ -109,8 +165,13 @@ const Sync = {
     const f = { id: rec.id, n: h ? h.n + 1 : 1, who: this.tag(kind), parent: h ? h.who : '0', gone: false };
     f.key = f.n + '.' + f.who; f.name = `${f.id}.${f.key}.${f.parent}.json`;
     const marks = { base: f.key, file: f.name, sum: sumOf(rec), updated: rec.updated, pic: !!(rec.sync && rec.sync.pic) };
+    // Noted before it is sent, and at once: the page may be gone before the answer comes.
+    const all = this.sent(), from = this.baseOf(rec), last = all.by[rec.id], n = ++all.n;
+    marks.seen = { ...this.known(rec), [all.me]: n };
+    all.by[rec.id] = { me: all.me, n, since: last && last.me === all.me && last.from === from && last.marks.sum === marks.sum ? last.since : n, from, marks };
+    this.noteSent(all);
     // was = the fingerprint before, so that whoever finds this version orphaned can tell if it matters.
-    const body = JSON.stringify({ ...rec, sync: undefined, was: rec.sync ? rec.sync.sum : undefined });
+    const body = JSON.stringify({ ...rec, sync: undefined, was: rec.sync ? rec.sync.sum : undefined, seen: marks.seen });
     if (rec.source.kind === 'upload' && !marks.pic) marks.pic = await this.sendPicture(rec.source.img);
     await this.put('puzzles/' + f.name, body);
     f.marks = marks;
@@ -121,6 +182,8 @@ const Sync = {
   async mark(id, was, marks) {
     const fits = r => r && r.id === id && ((r.sync && r.sync.base) || null) === (was || null);
     for (const r of [Game.rec, Store.index.get(id)]) if (fits(r)) r.sync = marks;
+    const all = this.sent(), a = all.by[id];
+    if (a && (a.marks.base === marks.base || a.from !== marks.base)) { delete all.by[id]; this.noteSent(all); }
     const gone = this.pending();
     if (gone[id] && gone[id].base === was) { gone[id].base = marks.base; lsSet(GONE_KEY, JSON.stringify(gone)); } // deleted here meanwhile
     await Local.edit(id, cur => (fits(cur) ? { ...cur, sync: marks } : undefined));
@@ -183,6 +246,7 @@ const Sync = {
     if (Game.rec && Game.dirty && !Game.away && !Input.held) await Game.save();
     if (this.sending) await this.sending;
     const server = await this.list();
+    await this.recognise(server, elsewhere);
     await this.deletions(server);
     const local = new Map(((await Local.all().catch(() => [])) || []).filter(r => r && r.id).map(r => [r.id, r]));
     if (Game.rec && !Game.away) local.set(Game.rec.id, Game.rec);
@@ -228,6 +292,7 @@ const Sync = {
     const h = T && T.head, table = this.onTable(id);
     if (table) rec = Game.rec;
     if (!rec) { if (h && !h.gone) await this.fetch(h, null); return; }
+    if (h && this.open(rec)) { await this.recogniseIn(h, rec); if (table && !this.onTable(id)) return; }
     const s = rec.sync, seen = rec.updated, moved = !s || seen !== s.updated, progress = moved && (!s || sumOf(rec) !== s.sum);
     if (!h) { await this.send(rec, null, 'x'); return; }
     if (h.gone) {
@@ -246,11 +311,19 @@ const Sync = {
       if (progress || (moved && !table)) await this.send(rec, T, progress ? 'x' : 'v');
       return;
     }
-    if (!progress) { await this.fetch(h, seen); return; }
-    // Both sides changed. The same thing twice (an answer that got lost, a restored backup) is no conflict.
     const theirs = await this.read(h);
     if (!theirs) return;
-    if (sumOf(theirs) === sumOf(rec)) { await this.mark(id, this.baseOf(rec), { base: h.key, file: h.name, sum: sumOf(rec), updated: rec.updated, pic: true }); return; }
+    const older = within(theirs.seen, this.known(rec)); // nothing in it that this copy does not have
+    if (!progress) {
+      // Only the other side changed. (An older state that came out on top by its tag never replaces a newer one.)
+      if (older && sumOf(theirs) !== sumOf(rec)) await this.send(rec, T, 'x'); else await this.keep(theirs, h, seen);
+      return;
+    }
+    // Both sides changed. The same thing twice (an answer that got lost, a restored backup) is no conflict.
+    if (sumOf(theirs) === sumOf(rec)) { await this.mark(id, this.baseOf(rec), { base: h.key, file: h.name, sum: sumOf(rec), updated: rec.updated, pic: true, seen: join(theirs.seen, this.known(rec)) }); return; }
+    // Nor is an older state of this copy, put there by a save of this device that got lost on its way back; nor a
+    // version in which the pieces are where they were when this copy was made from it: somebody only looked.
+    if (older || (s && sumOf(theirs) === s.sum)) { await this.send(rec, T, 'x'); return; }
     // A real one: this copy goes on as a puzzle of its own, and the other keeps the name.
     await this.rename(rec, uid('s_'), null);
     await this.keep(theirs, h, null);
@@ -266,8 +339,8 @@ const Sync = {
   // Store a version that came from the server, and show it if its puzzle is on the table; but only in place
   // of the copy that was seen (null: there was none).
   async keep(rec, h, seen) {
-    rec.sync = { base: h.key, file: h.name, sum: sumOf(rec), updated: rec.updated, pic: true };
-    delete rec.was;
+    rec.sync = { base: h.key, file: h.name, sum: sumOf(rec), updated: rec.updated, pic: true, seen: rec.seen };
+    delete rec.was; delete rec.seen;
     if (this.onTable(rec.id)) {
       // Not under the player's hands either: if something is being moved, a later round takes care of it.
       if (Game.rec.updated !== seen || Input.held || Input.pointers.size || Tools.finishing || UI.busy || Game.dirty) return;
@@ -292,6 +365,7 @@ const Sync = {
   },
   // Versions that lost against another made at the same time. If somebody moved pieces in one, it becomes a
   // puzzle of its own. Its new id follows from its tag, so two devices doing this at once make the same copy.
+  // An older state of the version that won is just cleared away; a newer one takes its place.
   async adoptOrphans(T, server, local) {
     for (const f of T.orphans) {
       const rec = f.gone ? null : await this.read(f);
@@ -299,16 +373,22 @@ const Sync = {
       // is out of date then, so leave it for a new round with a new list.
       if (!rec && !f.gone) { T.stale = true; this.again = true; }
       if (rec) {
-        const head = T.head.gone ? null : await this.read(T.head), sum = sumOf(rec);
-        if (rec.was !== sum && !(head && sumOf(head) === sum)) {
+        const head = T.head.gone ? null : await this.read(T.head), sum = sumOf(rec), won = head ? head.seen : await this.readSeen(T.head);
+        // (The same if the one that won has been replaced meanwhile: nothing can be compared then.)
+        if (T.head.missing) { T.stale = true; this.soon(1000); break; }
+        if (within(rec.seen, won)) { /* nothing in it that the other does not have */ }
+        else if (head && within(head.seen, rec.seen)) await this.raise(T, f, rec, head, local);
+        else if (rec.was !== sum && !(head && sumOf(head) === sum)) {
           const id = copyId(f.name), copy = { ...rec, id, name: nextName(rec.name), was: undefined }, name = `${id}.1.${f.who}.0.json`;
           await this.put('puzzles/' + name, JSON.stringify(copy));
-          const N = { files: [{ name, id, n: 1, who: f.who, parent: '0', gone: false, key: '1.' + f.who }] };
+          // (That puzzle may be there already, if another device was quicker, and may have been played on.)
+          const N = server.get(id) || { files: [] }, first = { name, id, n: 1, who: f.who, parent: '0', gone: false, key: '1.' + f.who };
+          if (!N.files.some(g => g.name === name)) N.files.push(first);
           this.sortOut(N); server.set(id, N);
           // The copy here that this version came from goes with it.
           const mine = this.onTable(f.id) ? Game.rec : local.get(f.id);
           if (mine && this.baseOf(mine) === f.key) {
-            await this.rename(mine, id, { ...mine.sync, base: N.head.key, file: name });
+            await this.rename(mine, id, { ...mine.sync, base: first.key, file: name });
             local.delete(f.id); local.set(id, mine);
           }
         }
@@ -319,11 +399,21 @@ const Sync = {
     this.sortOut(T);
   },
 
+  // Put a version that lost only by its tag on top of the one that won. (Again the same file on every device.)
+  async raise(T, f, rec, head, local) {
+    const g = { id: f.id, n: T.head.n + 1, who: 'x' + hashStr(f.name).toString(36).padStart(8, '0'), parent: T.head.who, gone: false };
+    g.key = g.n + '.' + g.who; g.name = `${g.id}.${g.key}.${g.parent}.json`;
+    await this.put('puzzles/' + g.name, JSON.stringify({ ...rec, was: sumOf(head) }));
+    T.files.push(g); this.sortOut(T);
+    const mine = this.onTable(f.id) ? Game.rec : local.get(f.id);
+    if (mine && this.baseOf(mine) === f.key) { const marks = { ...mine.sync, base: g.key, file: g.name }; await this.mark(f.id, f.key, marks); if (this.baseOf(mine) === f.key) mine.sync = marks; }
+  },
+
   // Tell the server what was deleted here. If another device has played on since, its version stays.
   deleted(rec) {
     if (!this.base || !rec.sync) return;
     const all = this.pending();
-    all[rec.id] = { base: rec.sync.base, img: rec.source && rec.source.kind === 'upload' ? rec.source.img : null };
+    all[rec.id] = { base: rec.sync.base, img: rec.source && rec.source.kind === 'upload' ? rec.source.img : null, seen: this.known(rec) };
     lsSet(GONE_KEY, JSON.stringify(all));
     this.soon(0);
   },
@@ -335,7 +425,7 @@ const Sync = {
       if (T && !T.head.gone && T.head.key === d.base) {
         const h = T.head, f = { id, n: h.n + 1, who: this.tag('g'), parent: h.who, gone: true };
         f.key = f.n + '.' + f.who; f.name = `${id}.${f.key}.${f.parent}.gone`;
-        await this.put('puzzles/' + f.name, '{}');
+        await this.put('puzzles/' + f.name, JSON.stringify({ seen: d.seen }));
         T.files.push(f); this.sortOut(T); await this.tidy(T);
         if (d.img && SYNC_PICTURE.test(d.img) && !Store.list().some(r => r.source && r.source.img === d.img)) await this.ask('pictures/' + d.img, { method: 'DELETE' });
       }
@@ -354,7 +444,7 @@ const Sync = {
     const was = r.sync.base, id = r.id;
     // (If the page lives on after all, a round waits for this: its list must not be older than what is sent here.)
     this.leaving = true;
-    this.sending = this.write(r, { n: Number(n), who }, kind).then(f => this.mark(id, was, f.marks)).catch(() => {}).then(() => { this.sending = null; });
+    this.sending = this.write(r, { n: Number(n), who }, kind).then(f => this.mark(id, was, f.marks)).catch(() => { this.state = 'waiting'; }).then(() => { this.sending = null; });
     this.leaving = false; // (the request has been started by now)
   },
   describe() {
@@ -364,6 +454,16 @@ const Sync = {
   },
 };
 class SyncError extends Error {}
+
+// Whose saves are in a version: { device: number }. If anything in it is wrong, all of it counts as unknown: with
+// an entry missing, a version could pass for an older state of another although it is not.
+function cleanSeen(o) {
+  const all = o && typeof o === 'object' ? Object.entries(o) : [];
+  return all.length && all.length <= 500 && all.every(([d, n]) => /^d[a-z0-9]{8}$/.test(d) && Number.isSafeInteger(n) && n > 0) ? Object.fromEntries(all) : undefined;
+}
+// Are all saves in a also in b? (Unknown = no: then both versions are kept.)
+const within = (a, b) => !!(a && b && Object.keys(a).length && Object.keys(a).every(d => a[d] <= (b[d] || 0)));
+const join = (a, b) => { const o = { ...a }; for (const d in b) o[d] = Math.max(o[d] || 0, b[d]); return o; };
 
 // The id of the puzzle made from a version that lost: the same on every device.
 const copyId = file => 's_' + (hashStr(file).toString(36) + hashStr('2' + file).toString(36)).slice(0, 20);
