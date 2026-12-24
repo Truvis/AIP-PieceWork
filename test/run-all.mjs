@@ -3,7 +3,7 @@
 // Usage:   node test/run-all.mjs                 build, then run all suites
 //          node test/run-all.mjs photos e2e      run only the named suites
 //          node test/run-all.mjs --no-build      skip the build step
-//          BROWSER=webkit node test/run-all.mjs browsers sync sessions mix standalone
+//          BROWSER=webkit node test/run-all.mjs browsers sync sessions mix mystery standalone
 //                                                in another browser (only these suites can do that)
 //
 // Environment:
@@ -34,6 +34,7 @@ const SUITES = [
   { name: 'photos', file: 'test/photos.mjs', limit: 600 },                 // Pictures tab, crops, credits
   { name: 'e2e', file: 'test/e2e.mjs', limit: 600 },                       // play a puzzle end to end
   { name: 'mix', file: 'test/mix.mjs', limit: 120 },                       // variety: no repeats, puzzle of the day
+  { name: 'mystery', file: 'test/mystery.mjs', limit: 180 },               // the picture stays a secret until the end
   { name: 'trays', file: 'test/trays.mjs', limit: 180 },                   // putting pieces aside
   { name: 'sessions', file: 'test/sessions.mjs', limit: 180 },             // many puzzles, two tabs, backup
   { name: 'sync-model', file: 'test/sync-model.cjs', limit: 120, browser: false }, // the sync rules under random conditions

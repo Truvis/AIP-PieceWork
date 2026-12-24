@@ -159,6 +159,21 @@ async function comeBack() {
     check(`close the page, make ${saves} save(s) elsewhere, come back: one puzzle, no copy`, got === left && await mine(pc) === name && await mine(tab) === name && await placed(pc) === left + saves && await recId(pc) === id, `${left} pieces, then ${got}, now ${await placed(pc)}; ${await mine(pc)}`);
   }
 }
+async function mystery() {
+  // A mystery puzzle stays one on the other devices, and is solved for all of them at once.
+  const { page: pc } = await device(), { page: tab } = await device();
+  const prev = await recId(pc); await G(pc, () => { window.__piecework.Game.mystery({ N: 24, cut: 'classic', rotation: 'none', frame: true }); }); await pc.waitForFunction(p => window.__piecework.Game.rec && window.__piecework.Game.rec.id !== p && window.__piecework.Game.rec.mystery && document.getElementById('busy').hidden, prev);
+  await play(pc, 3); await pc.round(); await tab.round(); const id = await recId(pc);
+  const real = await G(pc, () => { const w = window.__piecework, s = w.Game.rec.source; return [...w.photos(), ...w.drawn()].find(x => x.id === s.id).name; });
+  await tab.keyboard.press('o'); await tab.waitForSelector('#dlgSessions[open] .sess-item'); await tab.waitForTimeout(300);
+  const list = await G(tab, real => ({ named: document.getElementById('dlgSessions').textContent.includes(real), q: document.querySelectorAll('.sess-item .q').length }), real);
+  await tab.keyboard.press('Escape'); await openRec(tab, id);
+  const there = await G(tab, () => { const r = window.__piecework.Game.rec; return { name: document.getElementById('hudName').textContent, mystery: r.mystery }; });
+  check('a mystery puzzle is one on the other device too', !list.named && list.q >= 1 && /^Mystery puzzle/.test(there.name) && there.mystery === true, JSON.stringify([list, there]));
+  await G(tab, () => window.__piecework.Tools.finish('all')); await tab.waitForSelector('#done:not([hidden])', { timeout: 20000 }); await G(tab, () => window.__piecework.Game.save()); await tab.round(); await pc.round();
+  const both = [await pc.textContent('#hudName'), await tab.textContent('#hudName')], mine = (await all(pc)).filter(r => r.id === id || r.name.startsWith(real));
+  check('and solved there, it is revealed here', both.every(n => n === real) && mine.length === 1 && !(await G(pc, () => window.__piecework.Game.rec.mystery)), `${both}; ${mine.map(r => r.name)}`);
+}
 async function tooLate() {
   // A split-off copy is saved a second time, long after others have played on with it. (Needs the stand-in server.)
   if (real) return;
@@ -279,7 +294,7 @@ async function without() {
   check('a copy without a server never looks for one', !asked.length && await G(page, () => window.__piecework.Sync.base === null && /Saved in this browser/.test(window.__piecework.Store.describe().text)));
 }
 // Several parts at a time; fewer in Firefox and WebKit, which draw much more slowly without a graphics card.
-const parts = [handOver, together, removal, offline, pictures, hostile, newcomer, kids, without, sameMoment, comeBack, tooLate];
+const parts = [handOver, together, removal, offline, pictures, hostile, newcomer, kids, without, sameMoment, comeBack, tooLate, mystery];
 const worker = async () => { while (parts.length) await parts.shift()(); };
 await Promise.all(Array.from({ length: (process.env.BROWSER || 'chromium') === 'chromium' ? 4 : 3 }, worker));
 if (here) { check('no saved file was ever replaced by a different one', !stray.length, stray.slice(0, 3).join(' ')); here.srv.close(); }

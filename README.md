@@ -33,6 +33,8 @@ and a cut style, then **Cut and scatter**.
 
 **Next puzzle** and **Surprise me** never bring a picture back until you have played all the others. Each
 one comes from another family and in another main colour than the last ones, with another cut.
+**Mystery puzzle** keeps the picture secret until the last piece is in: no name, no thumbnail, no box top. If you
+get stuck, the picture button has two clues, and can show the picture after all.
 **Today's puzzle** is the same for everybody on the same day. The gallery marks what you have started or
 finished and can show only what you have not played.
 

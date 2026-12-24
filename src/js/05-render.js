@@ -332,7 +332,7 @@ function renderScene(ctx, held) {
   if (pz.p.frame) {
     ctx.fillStyle = R.mat && !R.mat.dark ? 'rgba(70,55,30,0.08)' : 'rgba(0,0,0,0.17)';
     ctx.fillRect(0, 0, pz.W, pz.H);
-    if (S.ghost > 0 && R.ghost) { ctx.globalAlpha = S.ghost; ctx.drawImage(R.ghost, 0, 0, pz.W, pz.H); ctx.globalAlpha = 1; }
+    if (S.ghost > 0 && R.ghost && !isSecret(Game.rec)) { ctx.globalAlpha = S.ghost; ctx.drawImage(R.ghost, 0, 0, pz.W, pz.H); ctx.globalAlpha = 1; }
     if (S.frameOutline) { ctx.lineWidth = 1.5 / R.cam.z; ctx.strokeStyle = R.mat && !R.mat.dark ? 'rgba(40,30,20,0.3)' : 'rgba(255,255,255,0.3)'; ctx.strokeRect(0, 0, pz.W, pz.H); }
   }
   // Only groups whose box overlaps the view (plus a margin) are drawn.

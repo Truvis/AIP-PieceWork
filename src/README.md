@@ -15,6 +15,7 @@ the files here, never `index.html` itself: the next build overwrites it.
 | `js/02e-photos.js` | the picture catalogue: one row per photo in `photos/` (see the banner for adding one) |
 | `js/02f-photolib.js` | loading picture files and the gallery's sprite-sheet thumbnails |
 | `js/02g-mix.js`, `02g-mix-data.js` | variety: what has been played, the next picture and cut, the puzzle of the day; the main colour of each picture (generated) |
+| `js/02h-mystery.js` | mystery puzzles: what counts as a secret, and what is told when it is out |
 | `js/03-store.js` | saving: settings in localStorage, puzzles and uploaded pictures in IndexedDB |
 | `js/03b-tabs.js` | one puzzle, one tab: handing a puzzle from one browser tab to another |
 | `js/03c-sync.js` | saved puzzles on the Docker host, shared between devices (does nothing without a server) |

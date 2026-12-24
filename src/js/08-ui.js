@@ -25,6 +25,7 @@ const ICONS = {
   download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 20h16"/>',
   upload: '<path d="M12 16V5m0 0-4 4m4-4 4 4M4 20h16"/>',
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  mystery: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.8 9.6a2.3 2.3 0 0 1 4.5.7c0 1.6-2.2 1.9-2.2 3.2M12.1 16.4h.01"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.4-2.8 4M12 17.5h.01"/>',
   spread: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/>',
   palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.3-1.8-.3-.8.2-1.7 1.1-1.7H17a4 4 0 0 0 4-4c0-5.5-4-10.5-9-10.5z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
@@ -197,14 +198,24 @@ const UI = {
   },
   // Draw the picture into the box-top panel at its current width.
   drawBox() {
-    const box = $('#boxtop');
-    if (box.hidden || !R.ghost) return;
+    const box = $('#boxtop'), secret = isSecret(Game.rec);
+    $('#boxCanvas').hidden = secret; $('#boxSecret').hidden = !secret;
+    if (secret) {
+      // (Nothing of the picture is drawn and then covered: the canvas is empty.)
+      $('#boxCanvas').width = $('#boxCanvas').height = 1;
+      const f = pictureFacts(Game.rec.source), n = Game.rec.clues || 0;
+      $('#secretText').textContent = n === 0 ? 'The picture is a secret until the last piece is in.' : n === 1 ? `Clue: it comes from “${f.kind}”.` : `It comes from “${f.kind}” and is called “${f.name}”.`;
+      $('#secretClue').hidden = n > 1;
+      $('#secretClueText').textContent = n ? 'Tell me its title' : 'Give me a clue';
+    }
+    if (box.hidden || secret || !R.ghost) return;
     const c = $('#boxCanvas'), w = Math.round(box.clientWidth * (window.devicePixelRatio || 1));
     c.width = w; c.height = Math.round((w * R.ghost.height) / R.ghost.width);
     c.getContext('2d').drawImage(R.ghost, 0, 0, c.width, c.height);
   },
   // Picture in the frame on or off (G), restoring the last strength used.
   toggleGhost() {
+    if (isSecret(Game.rec)) { this.toast('This is a mystery puzzle: its picture is a secret until the last piece is in. The picture button (P) has a clue.', 6000); return; }
     if (!Game.pz || !Game.pz.p.frame) { this.toast('This puzzle has no frame on the table. The box-top picture (P) still works.'); return; }
     if (S.ghost > 0) { this.lastGhost = S.ghost; setSetting('ghost', 0); } else setSetting('ghost', this.lastGhost || 0.35);
   },
@@ -252,7 +263,12 @@ const UI = {
     for (const b of $$('#dlgHello [data-hello]')) b.addEventListener('click', () => this.helloPick(b.dataset.hello));
     $('#dlgHello').addEventListener('close', () => { if (!Game.pz && !UI.busy && !UI.anyDialog() && !S.kids && !this.helloChose) Game.createDefault(); });
     $('#awayBack').addEventListener('click', () => Game.back());
-    $('#doneNext').addEventListener('click', () => { $('#done').hidden = true; Game.next(); });
+    $('#doneNext').addEventListener('click', () => { $('#done').hidden = true; if (Game.solved) Game.mystery(); else Game.next(); });
+    $('#secretClue').addEventListener('click', () => { const r = Game.rec; if (!isSecret(r)) return; r.clues = Math.min(2, (r.clues || 0) + 1); this.drawBox(); Game.changed(0); });
+    $('#secretShow').addEventListener('click', async () => {
+      const id = Game.rec && Game.rec.id;
+      if (isSecret(Game.rec) && await this.confirm('Show the picture?', 'Then it is no mystery any more: this puzzle goes on as an ordinary one, with its picture and its name.', 'Show it') && Game.rec && Game.rec.id === id) Game.unveil();
+    });
     $('#sessBackup').addEventListener('click', () => Game.backup());
     $('#rCW').addEventListener('click', () => { turnKey(1); });
     $('#rCCW').addEventListener('click', () => { turnKey(-1); });
@@ -264,7 +280,7 @@ const UI = {
     for (const b of $$('#menuPop [data-act]')) b.addEventListener('click', () => {
       this.closePops();
       const a = b.dataset.act;
-      if (a === 'new') this.openNew(); else if (a === 'surprise') Game.next(); else if (a === 'zen') this.toggleZen(); else if (a === 'kids') Kids.enter().then(() => Kids.pick());
+      if (a === 'new') this.openNew(); else if (a === 'surprise') Game.next(); else if (a === 'mystery') Game.mystery(); else if (a === 'zen') this.toggleZen(); else if (a === 'kids') Kids.enter().then(() => Kids.pick());
       else if (a === 'sessions') this.openSessions(); else if (a === 'settings') this.openSettings();
       else if (a === 'help') this.openHelp(); else if (a === 'export') Game.exportRec(Game.rec);
       else if (a === 'restart') this.confirm('Reshuffle this puzzle?', 'Every piece goes back on the table in a new spread. The timer and hint count start again.', 'Reshuffle').then(ok => ok && Game.reshuffle());
@@ -372,8 +388,11 @@ const UI = {
   // The finish card: time, moves, hints and pieces placed for you (any help marks it 'with help').
   showDone() {
     const s = Game.stats, pz = Game.pz;
-    $('#doneTitle').textContent = s.assists ? 'Finished, with help' : 'Finished';
-    $('#doneSub').textContent = `${Game.rec.name} · ${fmtInt(pz.N)} pieces · ${CUTS.find(c => c.id === pz.p.cut)?.label || ''} cut`;
+    const m = Game.solved; // (a mystery that has just been solved)
+    $('#doneTitle').textContent = (m ? 'Mystery solved' : 'Finished') + (s.assists ? ', with help' : '');
+    $('#doneNextText').textContent = m ? 'Next mystery' : 'Next puzzle';
+    $('#doneCredit').hidden = !(m && m.credit); $('#doneCredit').textContent = (m && m.credit) || '';
+    $('#doneSub').textContent = `${m ? `It was “${m.name}”` : Game.rec.name} · ${fmtInt(pz.N)} pieces · ${CUTS.find(c => c.id === pz.p.cut)?.label || ''} cut`;
     const dl = $('#doneStats');
     dl.replaceChildren();
     const row = (k, v) => dl.append(el('dt', { text: k }), el('dd', { text: v }));
@@ -418,7 +437,8 @@ const UI = {
     for (const rec of list) {
       const cur = Game.rec && Game.rec.id === rec.id;
       const th = el('div', { class: 'th' });
-      if (rec.thumb) th.append(el('img', { src: rec.thumb, alt: '' }));
+      if (isSecret(rec)) th.append(el('span', { class: 'q', 'aria-hidden': 'true', text: '?' }));
+      else if (rec.thumb) th.append(el('img', { src: rec.thumb, alt: '' }));
       else if (rec.source && rec.source.kind === 'sample') th.append(sampleThumb(rec.source.id, rec.params.W / rec.params.H));
       else if (rec.source && rec.source.kind === 'photo' && photoById(rec.source.id)) th.append(photoThumb(photoById(rec.source.id)));
       const pct = Math.round((rec.progress || 0) * 100);
@@ -581,6 +601,7 @@ const UI = {
         el('li', { text: 'The menu in the tray panel fills a tray with the border or with every loose piece, sorts by colour with one tray for each, and empties a tray again. Click the name to rename it. Trays are saved with the puzzle, and work while the panel is closed.' })),
       el('h3', { text: 'Something new every time' }),
       el('p', { text: 'Next puzzle and Surprise me pick a picture you have not played, from another family and in another colour than the last ones, and change the cut as well (Settings can keep your cut). Today’s puzzle is the same for everybody on the same day. Pictures you have started or finished are marked in the gallery.' }),
+      el('p', { text: 'Mystery puzzle (in the menu, or in New puzzle with your own choice of size and shape) does not tell what the picture is until the last piece is in. If you get stuck, the picture button (P) has two clues, and can show the picture after all.' }),
       el('h3', { text: 'Kids mode' }),
       el('p', { text: 'Menu → Kids mode: big pieces that never turn, picture buttons, and help that comes by itself. To leave it, hold the padlock for a moment. Add #kids to the address for a shortcut that opens it directly.' }),
       el('h3', { text: 'Keyboard' }),

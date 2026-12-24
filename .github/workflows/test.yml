@@ -74,7 +74,7 @@ jobs:
         include:
           - { name: settings, suites: smoke settings-migrate matrix }
           - { name: pictures and music, suites: gallery photos free music-live }
-          - { name: playing, suites: e2e trays mix kids mobile }
+          - { name: playing, suites: e2e trays mix mystery kids mobile }
           - { name: saving, suites: offline sessions sync cloud standalone }
     steps:
       - *checkout
@@ -98,7 +98,7 @@ jobs:
       - name: Install the browser
         run: npm ci --no-audit --no-fund && npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run what works in every browser
-        run: node test/run-all.mjs browsers mix sessions sync standalone
+        run: node test/run-all.mjs browsers mix mystery sessions sync standalone
         env:
           BROWSER: ${{ matrix.browser }}
 
