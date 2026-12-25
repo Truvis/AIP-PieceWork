@@ -83,6 +83,12 @@ await page.evaluate(() => window.__piecework && document.querySelector('#menuPop
 await page.waitForSelector('#dlgSettings[open]'); await page.waitForTimeout(200);
 await page.screenshot({ path: out('m-6-settings.png') });
 await page.evaluate(() => document.getElementById('dlgSettings').close());
+// The line that says where puzzles are saved gets a row of its own; beside the buttons it was squeezed into a column.
+await page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
+await page.keyboard.press('o'); await page.waitForSelector('#dlgSessions[open] .sess-item');
+const line = await page.evaluate(() => { const r = document.getElementById('storeLine').getBoundingClientRect(), f = document.querySelector('#dlgSessions .sheet-foot').getBoundingClientRect(); return { w: Math.round(r.width), of: Math.round(f.width), h: Math.round(r.height) }; });
+check('Saved puzzles on a phone: where they are saved is easy to read', line.w > line.of * 0.8 && line.h < 80, JSON.stringify(line));
+await page.evaluate(() => document.getElementById('dlgSessions').close());
 check('no console errors (phone)', errs.length === 0, errs.slice(0, 4).join(' | '));
 await ctx.close();
 
