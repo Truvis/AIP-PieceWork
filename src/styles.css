@@ -445,6 +445,7 @@ body.kids #hud, body.kids #dock, body.kids #rotPad, body.kids #trays, body.kids 
   #dock .sep { margin: 6px 1px; }
   .sess-item { grid-template-columns: 78px minmax(0, 1fr); }
   .sess-item .th { width: 78px; }
+  .sheet-foot .store-line { flex: 1 0 100%; }
   .cuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #boxtop { width: 180px; }
   /* Hide controls is in the menu as well; the toolbar needs the room. */
